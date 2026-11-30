@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup Label="Globals">
     <ProjectGuid>{9913CF7E-2384-49E9-B47C-D568ED556633}</ProjectGuid>
@@ -39,7 +39,7 @@
     <TargetName>ucrtbase</TargetName>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="Mile.UnUniCrtiversalCRT.Wrapper.ARM64.Release.def" />
+    <None Include="Mile.UniCrt.Wrapper.ARM64.Release.def" />
     <None Include="Mile.UniCrt.Wrapper.x64.Release.def" />
     <None Include="Mile.UniCrt.Wrapper.x86.Release.def" />
   </ItemGroup>

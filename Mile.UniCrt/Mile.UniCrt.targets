@@ -1,14 +1,15 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
-   PROJECT:    Mouri Internal Library Essentials
-   FILE:       Mile.UniCrt.targets
-   PURPOSE:    MSBuild targets file for Mile.Windows.UniCrt
+  PROJECT:    Mouri Internal Library Essentials
+  FILE:       Mile.UniCrt.targets
+  PURPOSE:    MSBuild targets file for Mile.Windows.UniCrt
 
-   LICENSE:    The MIT License
+  LICENSE:    The MIT License
 
-   MAINTAINER: MouriNaruto (Kenji.Mouri@outlook.com)
+  MAINTAINER: MouriNaruto (Kenji.Mouri@outlook.com)
 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
   <PropertyGroup>
     <MileUniCrtBaseLibraryPath Condition="'$(MileUniCrtBaseLibraryPath)' == '' and '$(WindowsSdkDir)' != ''">$(WindowsSdkDir)lib\$(TargetPlatformVersion)\ucrt\$(PlatformShortName)\</MileUniCrtBaseLibraryPath>
     <MileUniCrtVcRuntimeLibraryPath Condition="'$(MileUniCrtVcRuntimeLibraryPath)' == '' and '$(VCToolsInstallDir)' != ''">$(VCToolsInstallDir)lib\$(PlatformShortName)\</MileUniCrtVcRuntimeLibraryPath>
@@ -16,41 +17,63 @@
     <MileUniCrtVcRuntimeLibraryPath Condition="'$(MileUniCrtVcRuntimeLibraryPath)' == '' and '$(VCInstallDir)' != ''">$(VCInstallDir)lib\$(PlatformShortName)\</MileUniCrtVcRuntimeLibraryPath>
     <MileUniCrtIntermediatePath Condition="'$(MileUniCrtIntermediatePath)' == ''">$(IntDir)Mile.UniCrt\Intermediate\</MileUniCrtIntermediatePath>
     <MileUniCrtOutputPath Condition="'$(MileUniCrtOutputPath)' == ''">$(IntDir)Mile.UniCrt\</MileUniCrtOutputPath>
-    <MileUniCrtLibraryTargetMachine Condition="('$(MileUniCrtLibraryTargetMachine)' == '') and ('$(Platform)' == 'Win32')">MachineX86</MileUniCrtLibraryTargetMachine>
-    <MileUniCrtLibraryTargetMachine Condition="('$(MileUniCrtLibraryTargetMachine)' == '') and ('$(Platform)' == 'x64')">MachineX64</MileUniCrtLibraryTargetMachine>
+    <MileUniCrtLibraryTargetMachine Condition="('$(MileUniCrtLibraryTargetMachine)' == '') and ('$(PlatformShortName)' == 'x86')">MachineX86</MileUniCrtLibraryTargetMachine>
+    <MileUniCrtLibraryTargetMachine Condition="('$(MileUniCrtLibraryTargetMachine)' == '') and ('$(PlatformShortName)' == 'x64')">MachineX64</MileUniCrtLibraryTargetMachine>
     <MileUniCrtLibraryTargetMachine Condition="('$(MileUniCrtLibraryTargetMachine)' == '') and ('$(PlatformShortName)' == 'ARM64')">MachineARM64X</MileUniCrtLibraryTargetMachine>
     <MileUniCrtEnableSimplifiedBase Condition="'$(MileUniCrtEnableSimplifiedBase)' == ''">true</MileUniCrtEnableSimplifiedBase>
+    <MileUniCrtEnableStaticBase Condition="'$(MileUniCrtEnableStaticBase)' == ''">false</MileUniCrtEnableStaticBase>
     <MileUniCrtDisableRuntimeDebuggingFeature Condition="'$(MileUniCrtDisableRuntimeDebuggingFeature)' == ''">false</MileUniCrtDisableRuntimeDebuggingFeature>
     <MileUniCrtEnableVcRuntimeWrapper Condition="'$(MileUniCrtEnableVcRuntimeWrapper)' == ''">true</MileUniCrtEnableVcRuntimeWrapper>
   </PropertyGroup>
+
   <PropertyGroup>
     <LibraryPath>$(MileUniCrtOutputPath);$(LibraryPath)</LibraryPath>
-    <VC_LibraryPath_x86 Condition=" '$(VC_LibraryPath_x86)' != ''">$(MileUniCrtOutputPath);$(VC_LibraryPath_x86)</VC_LibraryPath_x86>
-    <VC_LibraryPath_x64 Condition=" '$(VC_LibraryPath_x64)' != ''">$(MileUniCrtOutputPath);$(VC_LibraryPath_x64)</VC_LibraryPath_x64>
-    <VC_LibraryPath_ARM64 Condition=" '$(VC_LibraryPath_ARM64)' != ''">$(MileUniCrtOutputPath);$(VC_LibraryPath_ARM64)</VC_LibraryPath_ARM64>
+    <VC_LibraryPath_x86 Condition="'$(VC_LibraryPath_x86)' != ''">$(MileUniCrtOutputPath);$(VC_LibraryPath_x86)</VC_LibraryPath_x86>
+    <VC_LibraryPath_x64 Condition="'$(VC_LibraryPath_x64)' != ''">$(MileUniCrtOutputPath);$(VC_LibraryPath_x64)</VC_LibraryPath_x64>
+    <VC_LibraryPath_ARM64 Condition="'$(VC_LibraryPath_ARM64)' != ''">$(MileUniCrtOutputPath);$(VC_LibraryPath_ARM64)</VC_LibraryPath_ARM64>
   </PropertyGroup>
+
   <PropertyGroup>
+    <MileUniCrt_BaseReleaseSource>$(MileUniCrtBaseLibraryPath)ucrt.lib</MileUniCrt_BaseReleaseSource>
+    <MileUniCrt_BaseReleaseSource Condition="('$(MileUniCrtEnableSimplifiedBase)' != 'true') and ('$(MileUniCrtEnableStaticBase)' == 'true')">$(MileUniCrtBaseLibraryPath)libucrt.lib</MileUniCrt_BaseReleaseSource>
+    <MileUniCrt_BaseDebugSource>$(MileUniCrtBaseLibraryPath)ucrtd.lib</MileUniCrt_BaseDebugSource>
+    <MileUniCrt_BaseDebugSource Condition="('$(MileUniCrtEnableSimplifiedBase)' != 'true') and ('$(MileUniCrtEnableStaticBase)' == 'true')">$(MileUniCrtBaseLibraryPath)libucrtd.lib</MileUniCrt_BaseDebugSource>
+
     <MileUniCrt_SimplifiedBaseSource>/DEF:$(MileUniCrtIntermediatePath)Mile.UniCrt.SimplifiedBase.def;</MileUniCrt_SimplifiedBaseSource>
     <MileUniCrt_SimplifiedBaseSource Condition="'$(PlatformShortName)' == 'ARM64'">/DEF:$(MileUniCrtIntermediatePath)Mile.UniCrt.SimplifiedBase.Arm64EC.def;/DEFARM64NATIVE:$(MileUniCrtIntermediatePath)Mile.UniCrt.SimplifiedBase.def;</MileUniCrt_SimplifiedBaseSource>
+
     <MileUniCrt_SimplifiedBaseDebugSource>$(MileUniCrtOutputPath)ucrt.lib;$(MSBuildThisFileDirectory)Mile.UniCrt.RuntimeDebuggingFeatureWeakWrapper.$(PlatformShortName).obj;</MileUniCrt_SimplifiedBaseDebugSource>
     <MileUniCrt_SimplifiedBaseDebugSource Condition="'$(PlatformShortName)' == 'ARM64'">$(MileUniCrtOutputPath)ucrt.lib;$(MSBuildThisFileDirectory)Mile.UniCrt.RuntimeDebuggingFeatureWeakWrapper.arm64.obj;$(MSBuildThisFileDirectory)Mile.UniCrt.RuntimeDebuggingFeatureWeakWrapper.arm64ec.obj;</MileUniCrt_SimplifiedBaseDebugSource>
+
+    <MileUniCrt_VcRuntimePdbArchitecture Condition="'$(PlatformShortName)' == 'x86'">i386</MileUniCrt_VcRuntimePdbArchitecture>
+    <MileUniCrt_VcRuntimePdbArchitecture Condition="'$(PlatformShortName)' == 'x64'">amd64</MileUniCrt_VcRuntimePdbArchitecture>
+    <MileUniCrt_VcRuntimePdbArchitecture Condition="'$(PlatformShortName)' == 'ARM64'">arm64</MileUniCrt_VcRuntimePdbArchitecture>
+
     <MileUniCrt_VcRuntimeBaseSource>/DEF:$(MileUniCrtIntermediatePath)Mile.UniCrt.VcRuntimeBase.def;</MileUniCrt_VcRuntimeBaseSource>
     <MileUniCrt_VcRuntimeBaseSource Condition="'$(PlatformShortName)' == 'ARM64'">/DEF:$(MileUniCrtIntermediatePath)Mile.UniCrt.VcRuntimeBase.Arm64EC.def;/DEFARM64NATIVE:$(MileUniCrtIntermediatePath)Mile.UniCrt.VcRuntimeBase.def;</MileUniCrt_VcRuntimeBaseSource>
+
     <MileUniCrt_VcRuntimeBaseDebugSource>/DEF:$(MileUniCrtIntermediatePath)Mile.UniCrt.VcRuntimeBaseDebug.def;</MileUniCrt_VcRuntimeBaseDebugSource>
     <MileUniCrt_VcRuntimeBaseDebugSource Condition="'$(PlatformShortName)' == 'ARM64'">/DEF:$(MileUniCrtIntermediatePath)Mile.UniCrt.VcRuntimeBaseDebug.Arm64EC.def;/DEFARM64NATIVE:$(MileUniCrtIntermediatePath)Mile.UniCrt.VcRuntimeBaseDebug.def;</MileUniCrt_VcRuntimeBaseDebugSource>
-    <MileUniCrt_VcRuntimeExtendedSource Condition="'$(PlatformShortName)' == 'x64'">amd64\c11_atomic_support.obj;amd64\locks.obj;amd64\softmemtag.obj;amd64\telemetry.obj;amd64\winapi_thunks.obj;amd64\threads.obj;</MileUniCrt_VcRuntimeExtendedSource>
+
     <MileUniCrt_VcRuntimeExtendedSource Condition="'$(PlatformShortName)' == 'x86'">x86\c11_atomic_support.obj;x86\locks.obj;x86\telemetry.obj;x86\winapi_thunks.obj;x86\threads.obj;</MileUniCrt_VcRuntimeExtendedSource>
+    <MileUniCrt_VcRuntimeExtendedSource Condition="'$(PlatformShortName)' == 'x64'">amd64\c11_atomic_support.obj;amd64\locks.obj;amd64\softmemtag.obj;amd64\telemetry.obj;amd64\winapi_thunks.obj;amd64\threads.obj;</MileUniCrt_VcRuntimeExtendedSource>
     <MileUniCrt_VcRuntimeExtendedSource Condition="'$(PlatformShortName)' == 'ARM64'">arm64\c11_atomic_support.obj;arm64\locks.obj;arm64\softmemtag.obj;arm64\telemetry.obj;arm64\winapi_thunks.obj;arm64\threads.obj;arm64ec\c11_atomic_support.obj;arm64ec\locks.obj;arm64ec\softmemtag.obj;arm64ec\telemetry.obj;arm64ec\winapi_thunks.obj;arm64ec\threads.obj;</MileUniCrt_VcRuntimeExtendedSource>
+
+    <MileUniCrt_VcRuntimeWorkaroundFilter Condition="'$(PlatformShortName)' == 'x86'">x86\chandler4gs.obj;x86\x86_exception_filter.obj;</MileUniCrt_VcRuntimeWorkaroundFilter>
+    <MileUniCrt_VcRuntimeReleaseSpecialSources Condition="'$(PlatformShortName)' == 'x86'">/IGNORE:4006;$(MSBuildThisFileDirectory)Mile.UniCrt.VcRuntimeBaseSpecial.x86.lib;</MileUniCrt_VcRuntimeReleaseSpecialSources>
+    <MileUniCrt_VcRuntimeDebugSpecialSources Condition="'$(PlatformShortName)' == 'x86'">/IGNORE:4006;$(MSBuildThisFileDirectory)Mile.UniCrt.VcRuntimeBaseDebugSpecial.x86.lib;</MileUniCrt_VcRuntimeDebugSpecialSources>
   </PropertyGroup>
+
   <UsingTask
     TaskName="Mile.UniCrt.Build.Tasks.SimplifiedBaseDefinitionGenerator"
-    AssemblyFile="$(MSBuildThisFileDirectory)Mile.UniCrt.Build.Tasks.dll"/>
+    AssemblyFile="$(MSBuildThisFileDirectory)Mile.UniCrt.Build.Tasks.dll" />
   <UsingTask
     TaskName="Mile.UniCrt.Build.Tasks.VcRuntimeBaseDefinitionGenerator"
-    AssemblyFile="$(MSBuildThisFileDirectory)Mile.UniCrt.Build.Tasks.dll"/>
+    AssemblyFile="$(MSBuildThisFileDirectory)Mile.UniCrt.Build.Tasks.dll" />
   <UsingTask
     TaskName="Mile.UniCrt.Build.Tasks.LibraryExtractListGenerator"
-    AssemblyFile="$(MSBuildThisFileDirectory)Mile.UniCrt.Build.Tasks.dll"/>
+    AssemblyFile="$(MSBuildThisFileDirectory)Mile.UniCrt.Build.Tasks.dll" />
+
   <Target Name="MileUniCrtBuildWrappers" BeforeTargets="BeforeClCompile">
     <ItemGroup Condition="'$(MileUniCrtDisableRuntimeDebuggingFeature)' == 'true'">
       <ClCompile Include="$(MSBuildThisFileDirectory)Mile.UniCrt.RuntimeDebuggingFeatureWrapper.cpp" />
@@ -59,9 +82,12 @@
       <ClCompile Include="$(MSBuildThisFileDirectory)Mile.UniCrt.VcRuntimeWrapper.cpp" />
     </ItemGroup>
   </Target>
+
   <Target Name="MileUniCrtGenerateLibraries" BeforeTargets="BeforeClCompile">
     <RemoveDir Directories="$(MileUniCrtIntermediatePath);$(MileUniCrtOutputPath);" />
-    <MakeDir Directories="$(MileUniCrtIntermediatePath);$(MileUniCrtOutputPath);"/>
+    <MakeDir Directories="$(MileUniCrtIntermediatePath);$(MileUniCrtOutputPath);" />
+
+    <!-- 1. Universal CRT Base Libraries (ucrt.lib / libucrt.lib / ucrtd.lib / libucrtd.lib) -->
     <SimplifiedBaseDefinitionGenerator
       Condition="'$(MileUniCrtEnableSimplifiedBase)' == 'true'"
       BaseLibraryPath="$(MileUniCrtBaseLibraryPath)"
@@ -72,26 +98,17 @@
       SuppressStartupBanner="true"
       TargetMachine="$(MileUniCrtLibraryTargetMachine)"
       Sources="$(MileUniCrt_SimplifiedBaseSource)"
-      OutputFile="$(MileUniCrtIntermediatePath)Mile.UniCrt.SimplifiedBase.lib" />
-    <Copy
-      Condition="'$(MileUniCrtEnableSimplifiedBase)' == 'true'"
-      OverwriteReadOnlyFiles="true"
-      SourceFiles="$(MileUniCrtIntermediatePath)Mile.UniCrt.SimplifiedBase.lib"
-      DestinationFiles="$(MileUniCrtOutputPath)ucrt.lib" />
+      OutputFile="$(MileUniCrtOutputPath)ucrt.lib" />
     <Copy
       Condition="'$(MileUniCrtEnableSimplifiedBase)' != 'true'"
       OverwriteReadOnlyFiles="true"
-      SourceFiles="$(MileUniCrtBaseLibraryPath)ucrt.lib"
-      DestinationFiles="$(MileUniCrtOutputPath)ucrt.lib" />
-    <Copy
-      Condition="('$(MileUniCrtEnableSimplifiedBase)' != 'true') and ('$(MileUniCrtEnableStaticBase)' == 'true')"
-      OverwriteReadOnlyFiles="true"
-      SourceFiles="$(MileUniCrtBaseLibraryPath)libucrt.lib"
+      SourceFiles="$(MileUniCrt_BaseReleaseSource)"
       DestinationFiles="$(MileUniCrtOutputPath)ucrt.lib" />
     <Copy
       OverwriteReadOnlyFiles="true"
       SourceFiles="$(MileUniCrtOutputPath)ucrt.lib"
       DestinationFiles="$(MileUniCrtOutputPath)libucrt.lib" />
+
     <LIB
       Condition="'$(MileUniCrtDisableRuntimeDebuggingFeature)' == 'true'"
       SuppressStartupBanner="true"
@@ -101,182 +118,131 @@
     <Copy
       Condition="'$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true'"
       OverwriteReadOnlyFiles="true"
-      SourceFiles="$(MileUniCrtBaseLibraryPath)ucrtd.lib"
-      DestinationFiles="$(MileUniCrtOutputPath)ucrtd.lib" />
-    <Copy
-      Condition="('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(MileUniCrtEnableSimplifiedBase)' != 'true') and ('$(MileUniCrtEnableStaticBase)' == 'true')"
-      OverwriteReadOnlyFiles="true"
-      SourceFiles="$(MileUniCrtBaseLibraryPath)libucrtd.lib"
+      SourceFiles="$(MileUniCrt_BaseDebugSource)"
       DestinationFiles="$(MileUniCrtOutputPath)ucrtd.lib" />
     <Copy
       OverwriteReadOnlyFiles="true"
       SourceFiles="$(MileUniCrtOutputPath)ucrtd.lib"
       DestinationFiles="$(MileUniCrtOutputPath)libucrtd.lib" />
+
+    <!-- 2. VC Runtime to ucrtbase(d).dll Hybrid Wrapper Libraries -->
     <Copy
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'ARM64')"
+      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrt_VcRuntimePdbArchitecture)' != '')"
       OverwriteReadOnlyFiles="true"
-      SourceFiles="$(MileUniCrtVcRuntimeLibraryPath)libvcruntime.arm64.pdb;$(MileUniCrtVcRuntimeLibraryPath)libvcruntimed.arm64.pdb;"
-      DestinationFolder="$(MileUniCrtOutputPath)" />
-    <Copy
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'x64')"
-      OverwriteReadOnlyFiles="true"
-      SourceFiles="$(MileUniCrtVcRuntimeLibraryPath)libvcruntime.amd64.pdb;$(MileUniCrtVcRuntimeLibraryPath)libvcruntimed.amd64.pdb;"
-      DestinationFolder="$(MileUniCrtOutputPath)" />
-    <Copy
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'x86')"
-      OverwriteReadOnlyFiles="true"
-      SourceFiles="$(MileUniCrtVcRuntimeLibraryPath)libvcruntime.i386.pdb;$(MileUniCrtVcRuntimeLibraryPath)libvcruntimed.i386.pdb;"
+      SourceFiles="$(MileUniCrtVcRuntimeLibraryPath)libvcruntime.$(MileUniCrt_VcRuntimePdbArchitecture).pdb;$(MileUniCrtVcRuntimeLibraryPath)libvcruntimed.$(MileUniCrt_VcRuntimePdbArchitecture).pdb;"
       DestinationFolder="$(MileUniCrtOutputPath)" />
     <VcRuntimeBaseDefinitionGenerator
       Condition="'$(MileUniCrtEnableVcRuntimeWrapper)' == 'true'"
       BaseLibraryPath="$(MileUniCrtVcRuntimeLibraryPath)"
       TargetPlatform="$(PlatformShortName)"
       OutputLibraryPath="$(MileUniCrtIntermediatePath)" />
+
+    <!-- 2a. Release vcruntime.lib / libvcruntime.lib -->
     <LIB
       Condition="'$(MileUniCrtEnableVcRuntimeWrapper)' == 'true'"
       SuppressStartupBanner="true"
       TargetMachine="$(MileUniCrtLibraryTargetMachine)"
       Sources="$(MileUniCrt_VcRuntimeBaseSource)"
       OutputFile="$(MileUniCrtOutputPath)vcruntime.lib" />
-    <LIB
-      Condition="'$(MileUniCrtEnableVcRuntimeWrapper)' == 'true'"
-      SuppressStartupBanner="true"
-      TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrt_VcRuntimeBaseDebugSource)"
-      OutputFile="$(MileUniCrtOutputPath)vcruntimed.lib" />
-    <RemoveDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'x86')"
-      Directories="$(MileUniCrtIntermediatePath)x86Release;" />
-    <MakeDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'x86')"
-      Directories="$(MileUniCrtIntermediatePath)x86Release;"/>
-    <RemoveDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'x64')"
-      Directories="$(MileUniCrtIntermediatePath)amd64Release;" />
-    <MakeDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'x64')"
-      Directories="$(MileUniCrtIntermediatePath)amd64Release;"/>
-    <RemoveDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'ARM64')"
-      Directories="$(MileUniCrtIntermediatePath)arm64Release;$(MileUniCrtIntermediatePath)arm64ecRelease;" />
-    <MakeDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'ARM64')"
-      Directories="$(MileUniCrtIntermediatePath)arm64Release;$(MileUniCrtIntermediatePath)arm64ecRelease;"/>
     <LibraryExtractListGenerator
       Condition="'$(MileUniCrtEnableVcRuntimeWrapper)' == 'true'"
       TargetPlatform="$(PlatformShortName)"
       InputLibraryPath="$(MileUniCrtVcRuntimeLibraryPath)libvcruntime.lib"
       FilterList="$(MileUniCrt_VcRuntimeExtendedSource)">
-      <Output TaskParameter="ExtractList" ItemName="MileUniCrt_VcRuntimeObjectExtractList"/>
+      <Output TaskParameter="ExtractList" ItemName="MileUniCrt_VcRuntimeObjectExtractList" />
     </LibraryExtractListGenerator>
-    <LIB
-      Condition="'$(MileUniCrtEnableVcRuntimeWrapper)' == 'true'"
-      SuppressStartupBanner="true"
-      TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrtVcRuntimeLibraryPath)libvcruntime.lib;/EXTRACT:%(MileUniCrt_VcRuntimeObjectExtractList.Identity);"
-      OutputFile="$(MileUniCrtIntermediatePath)$([System.IO.Path]::GetFileName('$([System.IO.Path]::GetDirectoryName('%(MileUniCrt_VcRuntimeObjectExtractList.Identity)'))'))Release\$([System.IO.Path]::GetFileName('%(MileUniCrt_VcRuntimeObjectExtractList.Identity)'))" />
-    <LIB
-      Condition="'$(MileUniCrtEnableVcRuntimeWrapper)' == 'true'"
-      SuppressStartupBanner="true"
-      TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrtOutputPath)vcruntime.lib;$(MileUniCrtIntermediatePath)$([System.IO.Path]::GetFileName('$([System.IO.Path]::GetDirectoryName('%(MileUniCrt_VcRuntimeObjectExtractList.Identity)'))'))Release\$([System.IO.Path]::GetFileName('%(MileUniCrt_VcRuntimeObjectExtractList.Identity)'));"
-      OutputFile="$(MileUniCrtOutputPath)vcruntime.lib" />
     <LibraryExtractListGenerator
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'x86')"
+      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrt_VcRuntimeWorkaroundFilter)' != '')"
       TargetPlatform="$(PlatformShortName)"
       InputLibraryPath="$(MileUniCrtVcRuntimeLibraryPath)msvcrt.lib"
-      FilterList="x86\chandler4gs.obj;x86\x86_exception_filter.obj;">
-      <Output TaskParameter="ExtractList" ItemName="MileUniCrt_VcRuntimeObjectWorkaroundExtractList"/>
+      FilterList="$(MileUniCrt_VcRuntimeWorkaroundFilter)">
+      <Output TaskParameter="ExtractList" ItemName="MileUniCrt_VcRuntimeObjectWorkaroundExtractList" />
     </LibraryExtractListGenerator>
+    <ItemGroup Condition="'@(MileUniCrt_VcRuntimeObjectExtractList)' != ''">
+      <MileUniCrt_VcRuntimeReleaseObject Include="$(MileUniCrtIntermediatePath)$([System.IO.Path]::GetFileName('$([System.IO.Path]::GetDirectoryName('%(MileUniCrt_VcRuntimeObjectExtractList.Identity)'))'))Release\%(MileUniCrt_VcRuntimeObjectExtractList.Filename)%(MileUniCrt_VcRuntimeObjectExtractList.Extension)">
+        <SourceLibrary>$(MileUniCrtVcRuntimeLibraryPath)libvcruntime.lib</SourceLibrary>
+        <ArchiveMember>%(MileUniCrt_VcRuntimeObjectExtractList.Identity)</ArchiveMember>
+      </MileUniCrt_VcRuntimeReleaseObject>
+    </ItemGroup>
+    <ItemGroup Condition="'@(MileUniCrt_VcRuntimeObjectWorkaroundExtractList)' != ''">
+      <MileUniCrt_VcRuntimeReleaseObject Include="$(MileUniCrtIntermediatePath)x86Release\%(MileUniCrt_VcRuntimeObjectWorkaroundExtractList.Filename)%(MileUniCrt_VcRuntimeObjectWorkaroundExtractList.Extension)">
+        <SourceLibrary>$(MileUniCrtVcRuntimeLibraryPath)msvcrt.lib</SourceLibrary>
+        <ArchiveMember>%(MileUniCrt_VcRuntimeObjectWorkaroundExtractList.Identity)</ArchiveMember>
+      </MileUniCrt_VcRuntimeReleaseObject>
+    </ItemGroup>
+    <MakeDir
+      Condition="'@(MileUniCrt_VcRuntimeReleaseObject)' != ''"
+      Directories="@(MileUniCrt_VcRuntimeReleaseObject->'%(RootDir)%(Directory)')" />
     <LIB
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'x86')"
+      Condition="'@(MileUniCrt_VcRuntimeReleaseObject)' != ''"
       SuppressStartupBanner="true"
       TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrtVcRuntimeLibraryPath)msvcrt.lib;/EXTRACT:%(MileUniCrt_VcRuntimeObjectWorkaroundExtractList.Identity);"
-      OutputFile="$(MileUniCrtIntermediatePath)x86Release\$([System.IO.Path]::GetFileName('%(MileUniCrt_VcRuntimeObjectWorkaroundExtractList.Identity)'))" />
+      Sources="%(MileUniCrt_VcRuntimeReleaseObject.SourceLibrary);/EXTRACT:%(MileUniCrt_VcRuntimeReleaseObject.ArchiveMember);"
+      OutputFile="%(MileUniCrt_VcRuntimeReleaseObject.Identity)" />
     <LIB
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'x86')"
+      Condition="'$(MileUniCrtEnableVcRuntimeWrapper)' == 'true'"
       SuppressStartupBanner="true"
       TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrtOutputPath)vcruntime.lib;$(MileUniCrtIntermediatePath)x86Release\chandler4gs.obj;$(MileUniCrtIntermediatePath)x86Release\x86_exception_filter.obj;"
-      OutputFile="$(MileUniCrtOutputPath)vcruntime.lib" />
-    <LIB
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(PlatformShortName)' == 'x86')"
-      SuppressStartupBanner="true"
-      TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrtOutputPath)vcruntime.lib;/IGNORE:4006;$(MSBuildThisFileDirectory)Mile.UniCrt.VcRuntimeBaseSpecial.x86.lib;"
+      Sources="$(MileUniCrtOutputPath)vcruntime.lib;@(MileUniCrt_VcRuntimeReleaseObject);$(MileUniCrt_VcRuntimeReleaseSpecialSources)"
       OutputFile="$(MileUniCrtOutputPath)vcruntime.lib" />
     <Copy
       Condition="'$(MileUniCrtEnableVcRuntimeWrapper)' == 'true'"
       OverwriteReadOnlyFiles="true"
       SourceFiles="$(MileUniCrtOutputPath)vcruntime.lib"
       DestinationFiles="$(MileUniCrtOutputPath)libvcruntime.lib" />
+
+    <!-- 2b. Debug vcruntimed.lib / libvcruntimed.lib -->
     <Copy
       Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' == 'true')"
       OverwriteReadOnlyFiles="true"
       SourceFiles="$(MileUniCrtOutputPath)vcruntime.lib"
       DestinationFiles="$(MileUniCrtOutputPath)vcruntimed.lib" />
-    <RemoveDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(PlatformShortName)' == 'x86')"
-      Directories="$(MileUniCrtIntermediatePath)x86Debug;" />
-    <MakeDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(PlatformShortName)' == 'x86')"
-      Directories="$(MileUniCrtIntermediatePath)x86Debug;"/>
-    <RemoveDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(PlatformShortName)' == 'x64')"
-      Directories="$(MileUniCrtIntermediatePath)amd64Debug;" />
-    <MakeDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(PlatformShortName)' == 'x64')"
-      Directories="$(MileUniCrtIntermediatePath)amd64Debug;"/>
-    <RemoveDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(PlatformShortName)' == 'ARM64')"
-      Directories="$(MileUniCrtIntermediatePath)arm64Debug;$(MileUniCrtIntermediatePath)arm64ecDebug;" />
-    <MakeDir
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(PlatformShortName)' == 'ARM64')"
-      Directories="$(MileUniCrtIntermediatePath)arm64Debug;$(MileUniCrtIntermediatePath)arm64ecDebug;"/>
+    <LIB
+      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true')"
+      SuppressStartupBanner="true"
+      TargetMachine="$(MileUniCrtLibraryTargetMachine)"
+      Sources="$(MileUniCrt_VcRuntimeBaseDebugSource)"
+      OutputFile="$(MileUniCrtOutputPath)vcruntimed.lib" />
     <LibraryExtractListGenerator
       Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true')"
       TargetPlatform="$(PlatformShortName)"
       InputLibraryPath="$(MileUniCrtVcRuntimeLibraryPath)libvcruntimed.lib"
       FilterList="$(MileUniCrt_VcRuntimeExtendedSource)">
-      <Output TaskParameter="ExtractList" ItemName="MileUniCrt_VcRuntimeDebugObjectExtractList"/>
+      <Output TaskParameter="ExtractList" ItemName="MileUniCrt_VcRuntimeDebugObjectExtractList" />
     </LibraryExtractListGenerator>
-    <LIB
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true')"
-      SuppressStartupBanner="true"
-      TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrtVcRuntimeLibraryPath)libvcruntimed.lib;/EXTRACT:%(MileUniCrt_VcRuntimeDebugObjectExtractList.Identity);"
-      OutputFile="$(MileUniCrtIntermediatePath)$([System.IO.Path]::GetFileName('$([System.IO.Path]::GetDirectoryName('%(MileUniCrt_VcRuntimeDebugObjectExtractList.Identity)'))'))Debug\$([System.IO.Path]::GetFileName('%(MileUniCrt_VcRuntimeDebugObjectExtractList.Identity)'))" />
-    <LIB
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true')"
-      SuppressStartupBanner="true"
-      TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrtOutputPath)vcruntimed.lib;$(MileUniCrtIntermediatePath)$([System.IO.Path]::GetFileName('$([System.IO.Path]::GetDirectoryName('%(MileUniCrt_VcRuntimeDebugObjectExtractList.Identity)'))'))Debug\$([System.IO.Path]::GetFileName('%(MileUniCrt_VcRuntimeDebugObjectExtractList.Identity)'));"
-      OutputFile="$(MileUniCrtOutputPath)vcruntimed.lib" />
     <LibraryExtractListGenerator
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(PlatformShortName)' == 'x86')"
+      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(MileUniCrt_VcRuntimeWorkaroundFilter)' != '')"
       TargetPlatform="$(PlatformShortName)"
       InputLibraryPath="$(MileUniCrtVcRuntimeLibraryPath)msvcrtd.lib"
-      FilterList="x86\chandler4gs.obj;x86\x86_exception_filter.obj;">
-      <Output TaskParameter="ExtractList" ItemName="MileUniCrt_VcRuntimeDebugObjectWorkaroundExtractList"/>
+      FilterList="$(MileUniCrt_VcRuntimeWorkaroundFilter)">
+      <Output TaskParameter="ExtractList" ItemName="MileUniCrt_VcRuntimeDebugObjectWorkaroundExtractList" />
     </LibraryExtractListGenerator>
+    <ItemGroup Condition="'@(MileUniCrt_VcRuntimeDebugObjectExtractList)' != ''">
+      <MileUniCrt_VcRuntimeDebugObject Include="$(MileUniCrtIntermediatePath)$([System.IO.Path]::GetFileName('$([System.IO.Path]::GetDirectoryName('%(MileUniCrt_VcRuntimeDebugObjectExtractList.Identity)'))'))Debug\%(MileUniCrt_VcRuntimeDebugObjectExtractList.Filename)%(MileUniCrt_VcRuntimeDebugObjectExtractList.Extension)">
+        <SourceLibrary>$(MileUniCrtVcRuntimeLibraryPath)libvcruntimed.lib</SourceLibrary>
+        <ArchiveMember>%(MileUniCrt_VcRuntimeDebugObjectExtractList.Identity)</ArchiveMember>
+      </MileUniCrt_VcRuntimeDebugObject>
+    </ItemGroup>
+    <ItemGroup Condition="'@(MileUniCrt_VcRuntimeDebugObjectWorkaroundExtractList)' != ''">
+      <MileUniCrt_VcRuntimeDebugObject Include="$(MileUniCrtIntermediatePath)x86Debug\%(MileUniCrt_VcRuntimeDebugObjectWorkaroundExtractList.Filename)%(MileUniCrt_VcRuntimeDebugObjectWorkaroundExtractList.Extension)">
+        <SourceLibrary>$(MileUniCrtVcRuntimeLibraryPath)msvcrtd.lib</SourceLibrary>
+        <ArchiveMember>%(MileUniCrt_VcRuntimeDebugObjectWorkaroundExtractList.Identity)</ArchiveMember>
+      </MileUniCrt_VcRuntimeDebugObject>
+    </ItemGroup>
+    <MakeDir
+      Condition="'@(MileUniCrt_VcRuntimeDebugObject)' != ''"
+      Directories="@(MileUniCrt_VcRuntimeDebugObject->'%(RootDir)%(Directory)')" />
     <LIB
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(PlatformShortName)' == 'x86')"
+      Condition="'@(MileUniCrt_VcRuntimeDebugObject)' != ''"
       SuppressStartupBanner="true"
       TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrtVcRuntimeLibraryPath)msvcrtd.lib;/EXTRACT:%(MileUniCrt_VcRuntimeDebugObjectWorkaroundExtractList.Identity);"
-      OutputFile="$(MileUniCrtIntermediatePath)x86Debug\$([System.IO.Path]::GetFileName('%(MileUniCrt_VcRuntimeDebugObjectWorkaroundExtractList.Identity)'))" />
+      Sources="%(MileUniCrt_VcRuntimeDebugObject.SourceLibrary);/EXTRACT:%(MileUniCrt_VcRuntimeDebugObject.ArchiveMember);"
+      OutputFile="%(MileUniCrt_VcRuntimeDebugObject.Identity)" />
     <LIB
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(PlatformShortName)' == 'x86')"
+      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true')"
       SuppressStartupBanner="true"
       TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrtOutputPath)vcruntimed.lib;$(MileUniCrtIntermediatePath)x86Debug\chandler4gs.obj;$(MileUniCrtIntermediatePath)x86Debug\x86_exception_filter.obj;"
-      OutputFile="$(MileUniCrtOutputPath)vcruntimed.lib" />
-    <LIB
-      Condition="('$(MileUniCrtEnableVcRuntimeWrapper)' == 'true') and ('$(MileUniCrtDisableRuntimeDebuggingFeature)' != 'true') and ('$(PlatformShortName)' == 'x86')"
-      SuppressStartupBanner="true"
-      TargetMachine="$(MileUniCrtLibraryTargetMachine)"
-      Sources="$(MileUniCrtOutputPath)vcruntimed.lib;/IGNORE:4006;$(MSBuildThisFileDirectory)Mile.UniCrt.VcRuntimeBaseDebugSpecial.x86.lib;"
+      Sources="$(MileUniCrtOutputPath)vcruntimed.lib;@(MileUniCrt_VcRuntimeDebugObject);$(MileUniCrt_VcRuntimeDebugSpecialSources)"
       OutputFile="$(MileUniCrtOutputPath)vcruntimed.lib" />
     <Copy
       Condition="'$(MileUniCrtEnableVcRuntimeWrapper)' == 'true'"
@@ -284,4 +250,5 @@
       SourceFiles="$(MileUniCrtOutputPath)vcruntimed.lib"
       DestinationFiles="$(MileUniCrtOutputPath)libvcruntimed.lib" />
   </Target>
+
 </Project>

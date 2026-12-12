@@ -24,6 +24,30 @@
 //! `#[allow(unused_imports)] use mile_windows_unicrt;` at your crate root, or
 //! `unused_crate_dependencies = "allow"` under `[lints.rust]` in `Cargo.toml`.
 //!
+//! ## Feature flags
+//!
+//! The options of `Mile.UniCrt.targets` are exposed as features, with the same
+//! defaults as that file:
+//!
+//! | feature | MSBuild property | default |
+//! | --- | --- | --- |
+//! | `simplified-base` | `MileUniCrtEnableSimplifiedBase=true` | on |
+//! | `static-base` | `MileUniCrtEnableStaticBase=true` (turns the simplified base off) | off |
+//! | `vc-runtime-wrapper` | `MileUniCrtEnableVcRuntimeWrapper=true` | on |
+//! | `disable-runtime-debugging-feature` | `MileUniCrtDisableRuntimeDebuggingFeature=true` | off |
+//! | `disable-all-features` | `MileUniCrtDisableAllFeatures=true` (nothing is generated or linked) | off |
+//!
+//! For example, to link the static Universal CRT instead of redirecting to
+//! `ucrtbase.dll`:
+//!
+//! ```toml
+//! [dependencies]
+//! mile-windows-unicrt = { version = "0.1", features = ["static-base"] }
+//! ```
+//!
+//! Turning a default feature off requires `default-features = false`, e.g.
+//! `{ version = "0.1", default-features = false, features = ["vc-runtime-wrapper"] }`.
+//!
 //! ## How it works
 //!
 //! The rules that generate the replacement import libraries live in

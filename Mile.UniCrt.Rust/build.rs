@@ -32,6 +32,13 @@ fn main() {
         return;
     };
 
+    if enabled("disable-all-features") {
+        // Mirrors `Mile.UniCrtDisableAllFeatures`: generate and link nothing, so
+        // the crate behaves exactly as if it were not a dependency at all.
+        return;
+    }
+    let options = Options::from_features();
+
     let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo did not set OUT_DIR"));
     let manifest_dir =
         PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("cargo did not set CARGO_MANIFEST_DIR"));
@@ -55,7 +62,7 @@ fn main() {
     });
 
     let project = project_dir.join("Mile.UniCrt.proj");
-    let project_xml = render_project(&targets, &visual_studio, arch, &lib_dir, &obj_dir);
+    let project_xml = render_project(&targets, &visual_studio, arch, &options, &lib_dir, &obj_dir);
     fs::write(&project, project_xml)
         .unwrap_or_else(|e| panic!("mile-windows-unicrt: could not write {}: {e}", project.display()));
 
@@ -67,7 +74,11 @@ fn main() {
 
     run_msbuild(&visual_studio, &project);
 
-    for name in ["ucrt.lib", "libucrt.lib", "vcruntime.lib", "libvcruntime.lib"] {
+    let mut expected = vec!["ucrt.lib", "libucrt.lib"];
+    if options.vc_runtime_wrapper {
+        expected.extend(["vcruntime.lib", "libvcruntime.lib"]);
+    }
+    for name in expected {
         let path = lib_dir.join(name);
         if !path.is_file() {
             panic!(
@@ -79,6 +90,35 @@ fn main() {
     }
 
     println!("cargo:rustc-link-search=native={}", lib_dir.display());
+}
+
+/// Whether a Cargo feature is enabled.
+fn enabled(name: &str) -> bool {
+    let key = format!("CARGO_FEATURE_{}", name.to_uppercase().replace('-', "_"));
+    std::env::var_os(key).is_some()
+}
+
+/// The subset of the `Mile.UniCrt.targets` options this crate exposes, with the
+/// same defaults as the targets file.
+struct Options {
+    simplified_base: bool,
+    static_base: bool,
+    vc_runtime_wrapper: bool,
+    disable_runtime_debugging_feature: bool,
+}
+
+impl Options {
+    fn from_features() -> Self {
+        let static_base = enabled("static-base");
+        Self {
+            // The targets document that the static base does not work together
+            // with the simplified base.
+            simplified_base: enabled("simplified-base") && !static_base,
+            static_base,
+            vc_runtime_wrapper: enabled("vc-runtime-wrapper"),
+            disable_runtime_debugging_feature: enabled("disable-runtime-debugging-feature"),
+        }
+    }
 }
 
 /// Run `MSBuild` on the generated project from a Visual Studio developer
@@ -147,6 +187,7 @@ fn render_project(
     targets: &Path,
     toolchain: &discovery::VisualStudio,
     arch: discovery::Arch,
+    options: &Options,
     lib_dir: &Path,
     obj_dir: &Path,
 ) -> String {
@@ -167,6 +208,11 @@ fn render_project(
     <MileUniCrtVcRuntimeLibraryPath>$(VCToolsInstallDir)lib\$(PlatformShortName)\</MileUniCrtVcRuntimeLibraryPath>
     <MileUniCrtIntermediatePath>{obj_dir}\</MileUniCrtIntermediatePath>
     <MileUniCrtOutputPath>{lib_dir}\</MileUniCrtOutputPath>
+    <!-- Selected by the Cargo features of this crate. -->
+    <MileUniCrtEnableSimplifiedBase>{simplified_base}</MileUniCrtEnableSimplifiedBase>
+    <MileUniCrtEnableStaticBase>{static_base}</MileUniCrtEnableStaticBase>
+    <MileUniCrtEnableVcRuntimeWrapper>{vc_runtime_wrapper}</MileUniCrtEnableVcRuntimeWrapper>
+    <MileUniCrtDisableRuntimeDebuggingFeature>{disable_runtime_debugging_feature}</MileUniCrtDisableRuntimeDebuggingFeature>
   </PropertyGroup>
 
   <!-- `LIB` lives in the C++ task assembly, which is not registered by default
@@ -183,6 +229,10 @@ fn render_project(
         lib_dir = escape(lib_dir),
         cpp_tasks = escape(&toolchain.cpp_tasks),
         targets = escape(targets),
+        simplified_base = options.simplified_base,
+        static_base = options.static_base,
+        vc_runtime_wrapper = options.vc_runtime_wrapper,
+        disable_runtime_debugging_feature = options.disable_runtime_debugging_feature,
     )
 }
 

@@ -15,3 +15,17 @@ exclude = ["/target"]
 
 [lib]
 path = "src/lib.rs"
+
+# Mirrors of the Mile.UniCrt.targets options; the defaults match that file.
+[features]
+default = ["simplified-base", "vc-runtime-wrapper"]
+# Redirect ucrt.dll to ucrtbase.dll instead of importing the api-ms-win-crt-* umbrella libraries.
+simplified-base = []
+# Link the static Universal CRT instead. Implies turning the simplified base off.
+static-base = []
+# Redirect vcruntime140(d).dll / vcruntime140_1(d).dll to ucrtbase(d).dll.
+vc-runtime-wrapper = []
+# Make debug configuration binaries depend on ucrtbase.dll instead of ucrtbased.dll.
+disable-runtime-debugging-feature = []
+# Generate and link nothing at all.
+disable-all-features = []

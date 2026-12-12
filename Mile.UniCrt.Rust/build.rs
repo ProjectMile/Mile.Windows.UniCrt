@@ -11,8 +11,9 @@
 mod discovery;
 
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
@@ -84,24 +85,40 @@ fn main() {
 /// environment, so that `lib.exe`, `WindowsSdkDir`, `VCToolsInstallDir` and the
 /// rest of the toolchain are on the environment exactly as `BuildAllTargets.cmd`
 /// sets them up.
+///
+/// `vcvarsall.bat` only affects its own `cmd.exe` process, so the commands are
+/// piped into a single persistent `cmd` instead of being written to a script:
+/// the parent feeds `call vcvarsall` and then `MSBuild` through the child's
+/// stdin and collects everything the child writes to stdout/stderr.
 fn run_msbuild(toolchain: &discovery::VisualStudio, project: &Path) {
-    let script = project.with_file_name("run.cmd");
-    let body = format!(
-        "@echo off\r\n\
-         call \"{vcvarsall}\" x64 >nul || exit /b 1\r\n\
-         \"{msbuild}\" \"{project}\" /nologo /v:m /nodeReuse:false /t:MileUniCrtGenerateLibraries\r\n",
+    let mut child = Command::new("cmd")
+        .arg("/q")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap_or_else(|e| panic!("mile-windows-unicrt: could not start cmd.exe: {e}"));
+
+    let commands = format!(
+        "call \"{vcvarsall}\" x64 >nul || exit 1\r\n\
+         \"{msbuild}\" \"{project}\" /nologo /v:m /nodeReuse:false /t:MileUniCrtGenerateLibraries\r\n\
+         exit %ERRORLEVEL%\r\n",
         vcvarsall = toolchain.vcvarsall.display(),
         msbuild = toolchain.msbuild.display(),
         project = project.display(),
     );
-    fs::write(&script, body)
-        .unwrap_or_else(|e| panic!("mile-windows-unicrt: could not write {}: {e}", script.display()));
 
-    let output = Command::new("cmd")
-        .arg("/c")
-        .arg(&script)
-        .output()
-        .unwrap_or_else(|e| panic!("mile-windows-unicrt: could not start cmd.exe: {e}"));
+    {
+        let mut stdin = child.stdin.take().expect("stdin was piped above");
+        stdin
+            .write_all(commands.as_bytes())
+            .unwrap_or_else(|e| panic!("mile-windows-unicrt: could not send commands to cmd.exe: {e}"));
+        // Dropping `stdin` signals EOF, so `cmd` finishes the pending lines.
+    }
+
+    let output = child
+        .wait_with_output()
+        .unwrap_or_else(|e| panic!("mile-windows-unicrt: could not read cmd.exe output: {e}"));
 
     if !output.status.success() {
         panic!(

@@ -67,9 +67,6 @@ a dependency of a `*-pc-windows-msvc` crate makes the resulting binary depend
 directly on `ucrtbase.dll` instead of the `api-ms-win-crt-*.dll` umbrella
 libraries and `vcruntime140.dll`.
 
-A Chinese version of this section is available at
-[ReadMe.zh-CN.md](Mile.UniCrt.Rust/ReadMe.zh-CN.md).
-
 ```toml
 [dependencies]
 mile-windows-unicrt = "0.1"
@@ -101,12 +98,27 @@ Default behaviour, i.e. `ucrtbase.dll` instead of `vcruntime140.dll` plus the
 mile-windows-unicrt = "0.1"
 ```
 
-Link the static Universal CRT instead, so the binary does not depend on the
-Universal CRT DLLs at all (this replaces the simplified base automatically):
+Link the static Universal CRT instead (this replaces the simplified base
+automatically):
 
 ```toml
 [dependencies]
 mile-windows-unicrt = { version = "0.1", features = ["static-base"] }
+```
+
+The VCRuntime wrapper stays enabled by default and the wrapper itself imports
+`ucrtbase.dll`, so the binary still depends on `ucrtbase.dll`. To get a binary
+that depends on no CRT DLL at all, turn the wrapper off and link the static
+VCRuntime as well, i.e. build with `+crt-static`:
+
+```toml
+[dependencies]
+mile-windows-unicrt = { version = "0.1", default-features = false, features = ["static-base"] }
+```
+
+```
+set RUSTFLAGS=-C target-feature=+crt-static
+cargo build --target x86_64-pc-windows-msvc
 ```
 
 Disable the VCRuntime wrapper when the binary must keep running on Windows 10

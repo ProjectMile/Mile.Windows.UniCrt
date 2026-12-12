@@ -91,11 +91,23 @@ fn main() {
 /// the parent feeds `call vcvarsall` and then `MSBuild` through the child's
 /// stdin and collects everything the child writes to stdout/stderr.
 fn run_msbuild(toolchain: &discovery::VisualStudio, project: &Path) {
-    let mut child = Command::new("cmd")
+    let mut command = Command::new("cmd");
+    command
         .arg("/q")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::piped());
+
+    // Without CREATE_NO_WINDOW a build started from a parent that owns no
+    // console (IDE, GUI front-end) would flash a console window.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let mut child = command
         .spawn()
         .unwrap_or_else(|e| panic!("mile-windows-unicrt: could not start cmd.exe: {e}"));
 

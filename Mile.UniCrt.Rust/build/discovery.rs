@@ -165,7 +165,16 @@ fn find_vs_installation() -> Option<PathBuf> {
     }
 
     let run = |args: &[&str]| -> Option<PathBuf> {
-        let output = Command::new(&vswhere).args(args).output().ok()?;
+        let mut command = Command::new(&vswhere);
+        command.args(args);
+        // Do not flash a console window when the build runs without a console.
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
+        let output = command.output().ok()?;
         if !output.status.success() {
             return None;
         }

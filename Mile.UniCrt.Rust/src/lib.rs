@@ -52,9 +52,12 @@
 //!
 //! ### `static-base`: link the static Universal CRT
 //!
-//! For binaries that must not depend on the Universal CRT DLLs at all. The
-//! static base replaces the simplified base automatically, because the targets
-//! document that the two do not work together.
+//! Replaces the Universal CRT import libraries with the static ones and turns
+//! the simplified base off automatically, because the targets document that the
+//! two do not work together. The VCRuntime wrapper stays on by default and
+//! imports `ucrtbase.dll`, so combine this feature with
+//! `default-features = false` and `-C target-feature=+crt-static` to get a
+//! binary without any CRT DLL dependency.
 //!
 //! ```toml
 //! [dependencies]

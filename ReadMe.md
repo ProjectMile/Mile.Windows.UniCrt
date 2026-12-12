@@ -80,14 +80,7 @@ directory as a native link-search path so the linker picks those libraries up
 before the system CRT import libraries. `Mile.UniCrt.targets` stays the single
 source of truth.
 
-The options listed above are exposed as Cargo features with the same defaults,
-so they can also be selected like this:
-
-```toml
-[dependencies]
-# Link the static Universal CRT instead of redirecting to ucrtbase.dll.
-mile-windows-unicrt = { version = "0.1", features = ["static-base"] }
-```
+The options listed above are exposed as Cargo features with the same defaults:
 
 | feature | MSBuild property | default |
 | --- | --- | --- |
@@ -96,6 +89,56 @@ mile-windows-unicrt = { version = "0.1", features = ["static-base"] }
 | `vc-runtime-wrapper` | `MileUniCrtEnableVcRuntimeWrapper` | on |
 | `disable-runtime-debugging-feature` | `MileUniCrtDisableRuntimeDebuggingFeature` | off |
 | `disable-all-features` | `MileUniCrtDisableAllFeatures` | off |
+
+Default behaviour, i.e. `ucrtbase.dll` instead of `vcruntime140.dll` plus the
+`api-ms-win-crt-*.dll` umbrella libraries:
+
+```toml
+[dependencies]
+mile-windows-unicrt = "0.1"
+```
+
+Link the static Universal CRT instead, so the binary does not depend on the
+Universal CRT DLLs at all (this replaces the simplified base automatically):
+
+```toml
+[dependencies]
+mile-windows-unicrt = { version = "0.1", features = ["static-base"] }
+```
+
+Disable the VCRuntime wrapper when the binary must keep running on Windows 10
+Build 18363 or earlier, where `ucrtbase.dll` lacks the `vcruntime140.dll` entry
+points. Turning a default feature off requires `default-features = false`:
+
+```toml
+[dependencies]
+mile-windows-unicrt = { version = "0.1", default-features = false, features = ["simplified-base"] }
+```
+
+Make debug configuration binaries depend on `ucrtbase.dll` instead of
+`ucrtbased.dll`:
+
+```toml
+[dependencies]
+mile-windows-unicrt = { version = "0.1", features = ["disable-runtime-debugging-feature"] }
+```
+
+Opt out again: nothing is generated and no link-search path is registered, so
+the crate behaves exactly as if it were not a dependency:
+
+```toml
+[dependencies]
+mile-windows-unicrt = { version = "0.1", features = ["disable-all-features"] }
+```
+
+Features of a dependency are selected in `Cargo.toml`, or with
+`cargo add mile-windows-unicrt --features static-base`. The crate also ships a
+hello world example, which can be built with any feature set:
+
+```
+cargo run --example hello --target x86_64-pc-windows-msvc
+cargo run --example hello --features static-base --target x86_64-pc-windows-msvc
+```
 
 Supported targets: `x86_64-pc-windows-msvc`, `i686-pc-windows-msvc`,
 `aarch64-pc-windows-msvc`, and `arm64ec-pc-windows-msvc`. ARM64EC links the

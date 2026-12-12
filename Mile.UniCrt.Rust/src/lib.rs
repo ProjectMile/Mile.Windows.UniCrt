@@ -37,16 +37,74 @@
 //! | `disable-runtime-debugging-feature` | `MileUniCrtDisableRuntimeDebuggingFeature=true` | off |
 //! | `disable-all-features` | `MileUniCrtDisableAllFeatures=true` (nothing is generated or linked) | off |
 //!
-//! For example, to link the static Universal CRT instead of redirecting to
-//! `ucrtbase.dll`:
+//! Turning a default feature off requires `default-features = false`, because
+//! Cargo cannot subtract features from a dependency that keeps its defaults.
+//!
+//! ### Keep the default behaviour
+//!
+//! ```toml
+//! [dependencies]
+//! mile-windows-unicrt = "0.1"
+//! ```
+//!
+//! Imports `ucrtbase.dll` directly instead of `vcruntime140.dll` plus the
+//! `api-ms-win-crt-*.dll` umbrella libraries.
+//!
+//! ### `static-base`: link the static Universal CRT
+//!
+//! For binaries that must not depend on the Universal CRT DLLs at all. The
+//! static base replaces the simplified base automatically, because the targets
+//! document that the two do not work together.
 //!
 //! ```toml
 //! [dependencies]
 //! mile-windows-unicrt = { version = "0.1", features = ["static-base"] }
 //! ```
 //!
-//! Turning a default feature off requires `default-features = false`, e.g.
-//! `{ version = "0.1", default-features = false, features = ["vc-runtime-wrapper"] }`.
+//! ### `vc-runtime-wrapper`: keep or drop the VCRuntime redirect
+//!
+//! The wrapper is on by default. Turn it off (together with
+//! `default-features = false`) when the binary must still run on Windows 10
+//! Build 18363 or earlier, where `ucrtbase.dll` does not export the
+//! `vcruntime140.dll` / `vcruntime140_1.dll` entry points:
+//!
+//! ```toml
+//! [dependencies]
+//! mile-windows-unicrt = { version = "0.1", default-features = false, features = ["simplified-base"] }
+//! ```
+//!
+//! ### `disable-runtime-debugging-feature`: debug binaries against `ucrtbase.dll`
+//!
+//! Makes the debug configuration depend on `ucrtbase.dll` instead of
+//! `ucrtbased.dll`. Rust links the release CRT, so this mostly affects the
+//! `ucrtd.lib` / `libucrtd.lib` pairs that the targets also generate:
+//!
+//! ```toml
+//! [dependencies]
+//! mile-windows-unicrt = { version = "0.1", features = ["disable-runtime-debugging-feature"] }
+//! ```
+//!
+//! ### `disable-all-features`: opt out again
+//!
+//! Generates nothing and registers no link-search path, i.e. the crate behaves
+//! exactly as if it were not a dependency. Useful to switch the integration off
+//! from a feature of your own crate, or to compare the resulting import tables:
+//!
+//! ```toml
+//! [dependencies]
+//! mile-windows-unicrt = { version = "0.1", features = ["disable-all-features"] }
+//! ```
+//!
+//! ### Selecting features from the command line
+//!
+//! Features of a dependency are normally selected in `Cargo.toml`
+//! (`cargo add mile-windows-unicrt --features static-base`). They can also be
+//! enabled for a single build with `--features` when the crate itself is the
+//! package being built, for example its example:
+//!
+//! ```text
+//! cargo run --example hello --features static-base --target x86_64-pc-windows-msvc
+//! ```
 //!
 //! ## How it works
 //!

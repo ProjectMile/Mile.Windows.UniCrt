@@ -67,6 +67,9 @@ a dependency of a `*-pc-windows-msvc` crate makes the resulting binary depend
 directly on `ucrtbase.dll` instead of the `api-ms-win-crt-*.dll` umbrella
 libraries and `vcruntime140.dll`.
 
+A Chinese version of this section is available at
+[ReadMe.zh-CN.md](Mile.UniCrt.Rust/ReadMe.zh-CN.md).
+
 ```toml
 [dependencies]
 mile-windows-unicrt = "0.1"

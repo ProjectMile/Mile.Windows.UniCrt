@@ -60,6 +60,40 @@ following option.
 <MileUniCrtDisableAllFeatures>true</MileUniCrtDisableAllFeatures>
 ```
 
+## Rust usage (crates.io)
+
+A Rust port of the build-time integration is provided as the
+`mile-windows-unicrt` crate. Adding it as a dependency of a
+`*-pc-windows-msvc` crate makes the resulting binary depend directly on
+`ucrtbase.dll` instead of the `api-ms-win-crt-*.dll` umbrella libraries and
+`vcruntime140.dll`.
+
+```toml
+[dependencies]
+mile-windows-unicrt = "0.1"
+```
+
+The crate has no runtime API; its `build.rs` generates the replacement import
+libraries at build time and registers their output directory as a native
+link-search path, so the linker picks them up before the system CRT import
+libraries.
+
+Supported targets: `x86_64-pc-windows-msvc`, `i686-pc-windows-msvc`,
+`aarch64-pc-windows-msvc`, and `arm64ec-pc-windows-msvc`. ARM64EC links the
+hybrid ARM64X import libraries (both halves are generated, mirroring the MSBuild
+targets). On any other target the build script is a no-op, so depending on it
+from a cross-platform crate is harmless. Building requires the MSVC toolchain
+(`lib.exe`) and the Windows 10/11 SDK to be installed (a Visual Studio Developer
+Command Prompt, or the *Desktop development with C++* workload).
+
+Import-table comparison for a typical Rust binary:
+
+| without the crate | with the crate |
+| --- | --- |
+| `VCRUNTIME140.dll` | *(removed)* |
+| `api-ms-win-crt-*.dll` (7 DLLs) | *(removed)* |
+| | `ucrtbase.dll` |
+
 ## Why named UniCrt?
 
 Read https://github.com/microsoft/WindowsAppSDK/commit/34cf5fb8d2312dcbb1591595c37d385a24339d18,

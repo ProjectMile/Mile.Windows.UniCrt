@@ -1,12 +1,11 @@
 //! # mile-windows-unicrt
 //!
-//! A Rust port of the build-time integration of
-//! [Mile.Windows.UniCrt](https://github.com/ProjectMile/Mile.Windows.UniCrt).
+//! Rust integration for [Mile.Windows.UniCrt](https://github.com/ProjectMile/Mile.Windows.UniCrt).
 //!
-//! Adding this crate as a dependency of a `*-pc-windows-msvc` crate makes the
-//! resulting binary depend directly on `ucrtbase.dll` instead of the
-//! `api-ms-win-crt-*.dll` umbrella libraries and `vcruntime140.dll`, producing
-//! smaller and simpler import tables.
+//! Adding this crate to a `*-pc-windows-msvc` crate makes the resulting binary
+//! depend directly on `ucrtbase.dll` instead of the `api-ms-win-crt-*.dll`
+//! umbrella libraries and `vcruntime140.dll`, producing smaller and simpler
+//! import tables.
 //!
 //! ## Usage
 //!
@@ -18,44 +17,45 @@
 //! ```
 //!
 //! That is all. The crate has no runtime API; all of the work happens in its
-//! `build.rs`, which generates replacement import libraries and registers their
-//! output directory as a native link-search path so the linker picks them up
-//! before the system CRT import libraries.
+//! `build.rs`.
 //!
 //! Because this crate exposes no runtime items, recent Cargo may emit an
 //! `unused dependency` warning. Silence it for this crate with either
 //! `#[allow(unused_imports)] use mile_windows_unicrt;` at your crate root, or
 //! `unused_crate_dependencies = "allow"` under `[lints.rust]` in `Cargo.toml`.
 //!
-//! ## What it does
+//! ## How it works
 //!
-//! At build time, for `windows-msvc` targets only, the build script:
+//! The rules that generate the replacement import libraries live in
+//! `Mile.UniCrt.targets` only: this crate does not reimplement them, so there is
+//! a single source of truth. At build time, for `windows-msvc` targets only, the
+//! build script:
 //!
-//! 1. Locates the installed MSVC toolchain (`lib.exe`) and the Windows SDK / VC
-//!    Runtime import libraries (`ucrt.lib`, `vcruntime.lib`, `libvcruntime.lib`)
-//!    for the target architecture.
-//! 2. Parses `ucrt.lib` to enumerate every symbol it imports and writes a
-//!    `.def` file that re-exports all of them from `ucrtbase.dll` (the
-//!    *Simplified Base* feature).
-//! 3. Parses `vcruntime.lib`, filters the symbols imported from
-//!    `vcruntime140.dll` / `vcruntime140_1.dll`, and writes a `.def` that
-//!    re-exports them from `ucrtbase.dll` (the *VcRuntime Wrapper* feature).
-//!    The static VC Runtime object files that are not exported by any DLL
-//!    (`c11_atomic_support`, `locks`, `softmemtag`, `telemetry`,
-//!    `winapi_thunks`, `threads`, …) are extracted from `libvcruntime.lib` and
-//!    merged in.
-//! 4. Produces `ucrt.lib` / `libucrt.lib` / `vcruntime.lib` /
-//!    `libvcruntime.lib` in `OUT_DIR` and emits
-//!    `cargo:rustc-link-search=native=OUT_DIR`.
+//! 1. Locates `Mile.UniCrt.targets` (next to this crate in a checkout of this
+//!    repository, from the `Mile.Windows.UniCrt` NuGet package in the global
+//!    packages folder, or from `MILE_UNICRT_MSBUILD_DIR`).
+//! 2. Writes a throw-away MSBuild project into `OUT_DIR` that imports that
+//!    targets file and points it at `OUT_DIR`, and runs it from a Visual Studio
+//!    developer environment (`vcvarsall.bat`) so `lib.exe`, `WindowsSdkDir` and
+//!    `VCToolsInstallDir` are available exactly as in `BuildAllTargets.cmd`.
+//! 3. Runs the `MileUniCrtGenerateLibraries` target, which produces
+//!    `ucrt.lib` / `libucrt.lib` / `vcruntime.lib` / `libvcruntime.lib` in
+//!    `OUT_DIR\lib`, and emits `cargo:rustc-link-search=native` for it.
 //!
-//! rustc links the real `msvcrt.lib` (which provides the CRT startup objects
-//! and pulls in `vcruntime.lib` / `ucrt.lib` through a `.drectve`); because
-//! link.exe searches `/LIBPATH` directories (which Cargo translates
+//! rustc links the real `msvcrt.lib` (which provides the CRT startup objects and
+//! pulls in `vcruntime.lib` / `ucrt.lib` through a `.drectve`); because link.exe
+//! searches `/LIBPATH` directories (which Cargo translates
 //! `rustc-link-search` into) before the `LIB` environment variable, the linker
 //! resolves those two from `OUT_DIR`, picking up the `ucrtbase.dll`-redirecting
 //! versions. `msvcrt.lib` itself is intentionally not replaced — shadowing it
 //! would drop the startup objects (`mainCRTStartup`, `_fltused`, `__chkstk`, …)
 //! and break the link.
+//!
+//! ## Requirements
+//!
+//! Visual Studio (or the Build Tools) with the *Desktop development with C++*
+//! workload and the Windows 10/11 SDK, i.e. the same requirements as building
+//! this repository with `BuildAllTargets.cmd`.
 //!
 //! ## Supported targets
 //!
@@ -65,18 +65,11 @@
 //! * `arm64ec-pc-windows-msvc`
 //!
 //! ARM64EC has no import-library directory of its own: both the Windows SDK and
-//! the MSVC CRT ship hybrid ARM64X libraries under `arm64`, with an extra
-//! ARM64EC symbol table (`/<ECSYMBOLS>/`). The build script therefore emits
-//! `*.Arm64EC.def` alongside the native ARM64 definitions and invokes `lib.exe`
-//! with `/DEF:<ec>` plus `/DEFARM64NATIVE:<native>` and `/MACHINE:ARM64X`, so
-//! the generated libraries cover both halves — the same approach
-//! `Mile.UniCrt.targets` takes.
+//! the MSVC CRT ship hybrid ARM64X libraries under `arm64`. As in
+//! `Mile.UniCrt.targets`, the ARM64 input libraries are combined into
+//! `MachineARM64X` output libraries covering both halves.
 //!
 //! On any other target the build script is a no-op, so depending on this crate
 //! from a cross-platform library is harmless.
-//!
-//! This crate intentionally does not implement the *Static Base* and
-//! *Disable Runtime Debugging Feature* options, because Rust does not use the
-//! static or debug variants of the Microsoft CRT by default.
 
 #![no_std]

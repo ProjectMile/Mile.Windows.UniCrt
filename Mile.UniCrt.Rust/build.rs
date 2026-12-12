@@ -1,19 +1,24 @@
 //! Build script for `mile-windows-unicrt`.
 //!
-//! On `*-pc-windows-msvc` targets it generates replacement CRT import libraries
-//! (redirecting to `ucrtbase.dll`) into `OUT_DIR` and registers that directory
+//! On `*-pc-windows-msvc` targets it generates a small MSBuild project which
+//! imports `Mile.UniCrt.targets` from the repository (or from the
+//! `Mile.Windows.UniCrt` NuGet package) and runs its
+//! `MileUniCrtGenerateLibraries` target inside a Visual Studio developer
+//! environment. The resulting replacement import libraries are then registered
 //! as a native link-search path. On every other target it is a no-op.
 
 #[path = "build/discovery.rs"]
 mod discovery;
-#[path = "build/coff.rs"]
-mod coff;
-#[path = "build/driver.rs"]
-mod driver;
 
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 fn main() {
+    println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=build/discovery.rs");
+    println!("cargo:rerun-if-changed=src/lib.rs");
+
     let family = std::env::var("CARGO_CFG_TARGET_FAMILY").unwrap_or_default();
     let target_env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
     if family != "windows" || target_env != "msvc" {
@@ -22,35 +27,140 @@ fn main() {
     }
 
     let Some(arch) = discovery::target_arch() else {
-        eprintln!("mile-windows-unicrt: unsupported target arch; skipping");
+        println!("cargo:warning=mile-windows-unicrt: unsupported target architecture, skipping");
         return;
     };
 
-    let out_dir = std::env::var_os("OUT_DIR").expect("cargo did not set OUT_DIR");
+    let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo did not set OUT_DIR"));
     let manifest_dir =
-        std::env::var_os("CARGO_MANIFEST_DIR").expect("cargo did not set CARGO_MANIFEST_DIR");
+        PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("cargo did not set CARGO_MANIFEST_DIR"));
 
-    let toolchain = match discovery::Toolchain::detect(arch) {
-        Ok(tc) => tc,
-        Err(e) => {
-            panic!(
-                "mile-windows-unicrt: could not locate the MSVC toolchain for {}: {e}\n\
-                 hint: build from a Visual Studio Developer Command Prompt, or install the \
-                 Desktop development with C++ workload and the Windows 10/11 SDK.",
-                arch.dir_name()
-            );
-        }
-    };
+    let targets = discovery::unicrt_targets(&manifest_dir).unwrap_or_else(|e| {
+        panic!("mile-windows-unicrt: could not find Mile.UniCrt.targets: {e}");
+    });
+    let visual_studio = discovery::visual_studio().unwrap_or_else(|e| {
+        panic!(
+            "mile-windows-unicrt: could not locate Visual Studio: {e}\n\
+             hint: install Visual Studio (or the Build Tools) with the \
+             \"Desktop development with C++\" workload and the Windows 10/11 SDK."
+        );
+    });
 
-    if let Err(e) = driver::run(&toolchain, Path::new(&out_dir), Path::new(&manifest_dir)) {
-        panic!("mile-windows-unicrt: failed to generate replacement import libraries: {e}");
-    }
+    let lib_dir = out_dir.join("lib");
+    let obj_dir = out_dir.join("obj");
+    let project_dir = out_dir.join("msbuild");
+    fs::create_dir_all(&project_dir).unwrap_or_else(|e| {
+        panic!("mile-windows-unicrt: could not create {}: {e}", project_dir.display());
+    });
 
-    println!("cargo:rustc-link-search=native={}", Path::new(&out_dir).display());
+    let project = project_dir.join("Mile.UniCrt.proj");
+    let project_xml = render_project(&targets, &visual_studio, arch, &lib_dir, &obj_dir);
+    fs::write(&project, project_xml)
+        .unwrap_or_else(|e| panic!("mile-windows-unicrt: could not write {}: {e}", project.display()));
 
-    // Re-run discovery if the developer environment changes.
-    println!("cargo:rerun-if-env-changed=LIB");
+    println!("cargo:rerun-if-changed={}", targets.display());
     println!("cargo:rerun-if-env-changed=CARGO_CFG_TARGET_ARCH");
     println!("cargo:rerun-if-env-changed=CARGO_CFG_TARGET_ENV");
     println!("cargo:rerun-if-env-changed=CARGO_CFG_TARGET_FAMILY");
+    println!("cargo:rerun-if-env-changed=MILE_UNICRT_MSBUILD_DIR");
+
+    run_msbuild(&visual_studio, &project);
+
+    for name in ["ucrt.lib", "libucrt.lib", "vcruntime.lib", "libvcruntime.lib"] {
+        let path = lib_dir.join(name);
+        if !path.is_file() {
+            panic!(
+                "mile-windows-unicrt: MSBuild did not produce {}; \
+                 check that the Windows 10/11 SDK and the MSVC toolset are installed",
+                path.display()
+            );
+        }
+    }
+
+    println!("cargo:rustc-link-search=native={}", lib_dir.display());
+}
+
+/// Run `MSBuild` on the generated project from a Visual Studio developer
+/// environment, so that `lib.exe`, `WindowsSdkDir`, `VCToolsInstallDir` and the
+/// rest of the toolchain are on the environment exactly as `BuildAllTargets.cmd`
+/// sets them up.
+fn run_msbuild(toolchain: &discovery::VisualStudio, project: &Path) {
+    let script = project.with_file_name("run.cmd");
+    let body = format!(
+        "@echo off\r\n\
+         call \"{vcvarsall}\" x64 >nul || exit /b 1\r\n\
+         \"{msbuild}\" \"{project}\" /nologo /v:m /nodeReuse:false /t:MileUniCrtGenerateLibraries\r\n",
+        vcvarsall = toolchain.vcvarsall.display(),
+        msbuild = toolchain.msbuild.display(),
+        project = project.display(),
+    );
+    fs::write(&script, body)
+        .unwrap_or_else(|e| panic!("mile-windows-unicrt: could not write {}: {e}", script.display()));
+
+    let output = Command::new("cmd")
+        .arg("/c")
+        .arg(&script)
+        .output()
+        .unwrap_or_else(|e| panic!("mile-windows-unicrt: could not start cmd.exe: {e}"));
+
+    if !output.status.success() {
+        panic!(
+            "mile-windows-unicrt: MSBuild failed ({}):\n--- stdout ---\n{}\n--- stderr ---\n{}",
+            output.status,
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr),
+        );
+    }
+}
+
+/// Render the throw-away project that drives `Mile.UniCrt.targets`.
+fn render_project(
+    targets: &Path,
+    toolchain: &discovery::VisualStudio,
+    arch: discovery::Arch,
+    lib_dir: &Path,
+    obj_dir: &Path,
+) -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED BY mile-windows-unicrt's build script. DO NOT EDIT.
+  Runs the MileUniCrtGenerateLibraries target from Mile.UniCrt.targets.
+-->
+<Project DefaultTargets="MileUniCrtGenerateLibraries" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <PropertyGroup>
+    <!-- The targets file only knows x86, x64 and ARM64 (hybrid ARM64X). -->
+    <PlatformShortName>{platform_short_name}</PlatformShortName>
+    <MileUniCrtLibraryTargetMachine>{target_machine}</MileUniCrtLibraryTargetMachine>
+    <!-- Both values come from the developer environment initialized by vcvarsall.bat. -->
+    <MileUniCrtBaseLibraryPath>$(WindowsSdkDir)lib\$(WindowsSDKVersion)ucrt\$(PlatformShortName)\</MileUniCrtBaseLibraryPath>
+    <MileUniCrtVcRuntimeLibraryPath>$(VCToolsInstallDir)lib\$(PlatformShortName)\</MileUniCrtVcRuntimeLibraryPath>
+    <MileUniCrtIntermediatePath>{obj_dir}\</MileUniCrtIntermediatePath>
+    <MileUniCrtOutputPath>{lib_dir}\</MileUniCrtOutputPath>
+  </PropertyGroup>
+
+  <!-- `LIB` lives in the C++ task assembly, which is not registered by default
+       in a project that does not import the C++ project system. -->
+  <UsingTask TaskName="LIB" AssemblyFile="{cpp_tasks}" />
+
+  <Import Project="{targets}" />
+
+</Project>
+"#,
+        platform_short_name = arch.platform_short_name(),
+        target_machine = arch.target_machine(),
+        obj_dir = escape(obj_dir),
+        lib_dir = escape(lib_dir),
+        cpp_tasks = escape(&toolchain.cpp_tasks),
+        targets = escape(targets),
+    )
+}
+
+fn escape(path: &Path) -> String {
+    path.to_string_lossy()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }

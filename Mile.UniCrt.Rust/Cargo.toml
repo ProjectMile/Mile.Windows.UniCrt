@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
 authors = ["Kenji Mouri <Kenji.Mouri@outlook.com>"]
-description = "Make Windows MSVC Rust binaries depend directly on ucrtbase.dll (Simplified Base + VcRuntime Wrapper from Mile.Windows.UniCrt)."
+description = "Make Windows MSVC Rust binaries depend directly on ucrtbase.dll by running the Mile.Windows.UniCrt MSBuild targets from build.rs."
 license = "MIT"
 repository = "https://github.com/ProjectMile/Mile.Windows.UniCrt"
 readme = "../ReadMe.md"
@@ -15,6 +15,3 @@ exclude = ["/target"]
 
 [lib]
 path = "src/lib.rs"
-
-[build-dependencies]
-winreg = "0.52"

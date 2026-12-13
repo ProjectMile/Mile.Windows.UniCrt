@@ -1,9 +1,20 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project 
-  DefaultTargets="BuildTools;Restore;Build;Packaging"
+  DefaultTargets="BuildTools;Restore;Build;Packaging;PackageRustCrate"
   xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <SolutionPath>$(MSBuildThisFileDirectory)Mile.UniCrt.slnx</SolutionPath>
+    <!-- Shared version components: NuGet and the Rust crate use the same day-offset scheme so their versions stay aligned. -->
+    <UniCrtDayOffset>$([System.Convert]::ToInt32($([System.DateTime]::Today.Subtract($([System.DateTime]::Parse('2024-03-21'))).TotalDays)))</UniCrtDayOffset>
+    <!-- NuGet version is 1.2.<offset>.0 (revision always 0 for a single build run). -->
+    <UniCrtNuGetVersion>1.2.$(UniCrtDayOffset).0</UniCrtNuGetVersion>
+    <!-- Rust semver only keeps MAJOR.MINOR.PATCH, so the day offset becomes the patch number. -->
+    <UniCrtRustVersion>1.2.$(UniCrtDayOffset)</UniCrtRustVersion>
+    <!-- Crate layout. -->
+    <RustCrateDir>$(MSBuildThisFileDirectory)Mile.UniCrt.Rust</RustCrateDir>
+    <RustCrateManifest>$(RustCrateDir)\Cargo.toml</RustCrateManifest>
+    <RustCrateTargetDir>$(RustCrateDir)\target</RustCrateTargetDir>
+    <RustCratePublishDryRun Condition="'$(RustCratePublishDryRun)'==''">true</RustCratePublishDryRun>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(SolutionPath)">
@@ -83,6 +94,105 @@
       Properties="PreferredToolArchitecture=x64" />
     <Exec 
       WorkingDirectory="$(MSBuildThisFileDirectory)"
-      Command="7z a -r .\Output\Mile.Windows.UniCrt.Wrapper_1.2.$([System.DateTime]::Today.Subtract($([System.DateTime]::Parse('2024-03-21'))).TotalDays).0.zip .\Output\Binaries\Release\**\ucrtbase*.dll .\Output\Binaries\Release\**\ucrtbase*.pdb"/>
+      Command="7z a -r .\Output\Mile.Windows.UniCrt.Wrapper_$(UniCrtNuGetVersion).zip .\Output\Binaries\Release\**\ucrtbase*.dll .\Output\Binaries\Release\**\ucrtbase*.pdb"/>
+  </Target>
+  <!-- ======================================================================== -->
+  <!-- Rust crate pipeline.                                                    -->
+  <!-- ======================================================================== -->
+  <Target Name="SyncRustCrateVersion">
+    <!-- Build a small PowerShell helper that rewrites Cargo.toml's version line. -->
+    <PropertyGroup>
+      <_RustSyncScriptPath>$(MSBuildThisFileDirectory)obj\sync-cargo-version.ps1</_RustSyncScriptPath>
+    </PropertyGroup>
+    <MakeDir Directories="$(MSBuildThisFileDirectory)obj" />
+    <!-- Every Include line below becomes one .ps1 line. MSBuild never expands
+         bare `$var` (only `$(Property)` / `@(Item)`), so PowerShell `$` variables
+         pass through untouched. The only XML escape needed is &quot; for quotes. -->
+    <ItemGroup>
+      <_RustSyncScriptLines Include="[CmdletBinding()]" />
+      <_RustSyncScriptLines Include="param([string]$CargoManifestPath, [string]$NewVersion)" />
+      <_RustSyncScriptLines Include=" " />
+      <_RustSyncScriptLines Include="if (-not (Test-Path $CargoManifestPath)) { throw &quot;Cargo manifest not found: $CargoManifestPath&quot; }" />
+      <_RustSyncScriptLines Include="$content  = Get-Content $CargoManifestPath -Raw" />
+      <_RustSyncScriptLines Include="$pattern  = '(?m)^version\s*=\s*&quot;[^&quot;]*&quot;'" />
+      <_RustSyncScriptLines Include="$replacement = &quot;version = &quot;&quot;$NewVersion&quot;&quot;&quot;" />
+      <_RustSyncScriptLines Include="$new      = [regex]::Replace($content, $pattern, $replacement, 1)" />
+      <_RustSyncScriptLines Include="if ($content -ne $new) {" />
+      <_RustSyncScriptLines Include="    Set-Content -Path $CargoManifestPath -Value $new -NoNewline -Encoding UTF8" />
+      <_RustSyncScriptLines Include="    Write-Host &quot;UniCRT: updated Cargo.toml version to $NewVersion&quot;" />
+      <_RustSyncScriptLines Include="} else {" />
+      <_RustSyncScriptLines Include="    Write-Host &quot;UniCRT: Cargo.toml already at $NewVersion, nothing to change&quot;" />
+      <_RustSyncScriptLines Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile
+      File="$(_RustSyncScriptPath)"
+      Lines="@(_RustSyncScriptLines)"
+      Overwrite="true" />
+    <Exec
+      Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(_RustSyncScriptPath)&quot; -CargoManifestPath &quot;$(RustCrateManifest)&quot; -NewVersion &quot;$(UniCrtRustVersion)&quot;" />
+    <Message Importance="high" Text="UniCRT Rust crate version: $(UniCrtRustVersion) (NuGet companion: $(UniCrtNuGetVersion))" />
+  </Target>
+  <Target Name="SyncRustToolchain" DependsOnTargets="BuildTools">
+    <!--
+      Push the freshly-built UniCRT toolchain artifacts into the Rust crate's
+      bundled `toolchain/` directory. This is what actually fixes the toolchain
+      version to a known snapshot — the crate ships with Mile.UniCrt.targets,
+      helper .obj/.lib/.cpp files and the Build.Tasks assembly right inside.
+      MSBuild's own Copy is sufficient here; no PowerShell wrapper required.
+    -->
+    <PropertyGroup>
+      <_RustToolchainDir>$(RustCrateDir)\toolchain</_RustToolchainDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(_RustToolchainDir)" />
+    <!-- All the Mile.UniCrt outputs: targets file, Build.Tasks assembly,
+         per-architecture .obj helpers, .cpp wrappers and .lib imports. -->
+    <ItemGroup>
+      <_UniCrtToolchainFiles Include="$(MSBuildThisFileDirectory)Mile.UniCrt\**\*.*"
+                            Exclude="$(MSBuildThisFileDirectory)Mile.UniCrt\.gitignore" />
+    </ItemGroup>
+    <Copy
+      SourceFiles="@(_UniCrtToolchainFiles)"
+      DestinationFolder="$(_RustToolchainDir)\%(RecursiveDir)"
+      OverwriteReadOnlyFiles="true"
+      SkipUnchangedFiles="false" />
+    <!-- The NuGet-facing wrapper targets is also part of the public contract. -->
+    <ItemGroup>
+      <_NuGetWrapperTargets Include="$(MSBuildThisFileDirectory)Mile.UniCrt.NuGet\Mile.Windows.UniCrt.targets" />
+    </ItemGroup>
+    <Copy
+      SourceFiles="@(_NuGetWrapperTargets)"
+      DestinationFolder="$(_RustToolchainDir)"
+      OverwriteReadOnlyFiles="true" />
+    <Message Importance="high" Text="UniCRT: synced toolchain into $(_RustToolchainDir)" />
+  </Target>
+  <Target Name="PackageRustCrate" DependsOnTargets="SyncRustCrateVersion;SyncRustToolchain">
+    <!-- `cargo package` validates and assembles the UniCRT crate into a .crate archive under target\package\. -->
+    <Exec
+      Command="cargo package --package UniCRT --allow-dirty --target-dir &quot;$(RustCrateTargetDir)&quot;"
+      WorkingDirectory="$(RustCrateDir)" />
+    <!-- Copy the produced .crate to the unified Output directory alongside the NuGet package. -->
+    <PropertyGroup>
+      <_RustPackageDir>$(MSBuildThisFileDirectory)Output\RustCrate</_RustPackageDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(_RustPackageDir)" />
+    <Copy
+      SourceFiles="$(RustCrateTargetDir)\package\UniCRT-$(UniCrtRustVersion).crate"
+      DestinationFolder="$(_RustPackageDir)" />
+  </Target>
+  <Target Name="PublishRustCrate" DependsOnTargets="PackageRustCrate" Condition="'$(PublishRustCrate)'=='true'">
+    <!--
+      Actual upload to crates.io / a registry mirror. Set PublishRustCrate=true and provide
+      CRATESIO_TOKEN (or a CARGO_REGISTRIES_<name>_TOKEN env var) when the target runs.
+      RustCratePublishDryRun=true only prepares the upload without hitting the registry.
+    -->
+    <PropertyGroup>
+      <!-- Dry-run by default; pass /p:RustCratePublishDryRun=false to actually upload. -->
+      <_RustPublishExtraArgs Condition="'$(RustCratePublishDryRun)'=='false'">--allow-dirty</_RustPublishExtraArgs>
+      <_RustPublishExtraArgs Condition="'$(RustCratePublishDryRun)'!='false'">--allow-dirty --dry-run</_RustPublishExtraArgs>
+    </PropertyGroup>
+    <Exec
+      Command="cargo publish --package UniCRT $(_RustPublishExtraArgs)"
+      WorkingDirectory="$(RustCrateDir)"
+ />
   </Target>
 </Project>

@@ -68,19 +68,28 @@ pub struct VisualStudio {
 ///
 /// Checked in this order:
 ///
-/// 1. `MILE_UNICRT_MSBUILD_DIR`, pointing at the directory containing them.
-/// 2. `Mile.UniCrt` next to this crate, i.e. a checkout of this repository.
-/// 3. The `Mile.Windows.UniCrt` package in the NuGet global packages folder.
+/// 1. `manifest_dir/toolchain` — the copy bundled inside this crate at publish
+///    time. This is always the preferred source because it pinpoints the exact
+///    UniCRT toolchain version the crate was built against.
+/// 2. `MILE_UNICRT_MSBUILD_DIR`, pointing at the directory containing them.
+/// 3. `Mile.UniCrt` next to this crate, i.e. a checkout of this repository.
+/// 4. The `Mile.Windows.UniCrt` package in the NuGet global packages folder.
 pub fn unicrt_targets(manifest_dir: &Path) -> Result<PathBuf, String> {
     let mut candidates: Vec<PathBuf> = Vec::new();
 
+    // 1. Bundled inside the crate itself.
+    candidates.push(manifest_dir.join("toolchain"));
+
+    // 2. Override via environment variable.
     if let Some(dir) = std::env::var_os("MILE_UNICRT_MSBUILD_DIR") {
         candidates.push(PathBuf::from(dir));
     }
 
+    // 3. A sibling checkout of this repository.
     let repository_dir = manifest_dir.join("..").join("Mile.UniCrt");
     candidates.push(repository_dir);
 
+    // 4. NuGet global packages folder.
     if let Some(package_dir) = nuget_package_dir() {
         candidates.extend(nuget_versions(&package_dir));
     }

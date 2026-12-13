@@ -1,6 +1,6 @@
-[package]
+﻿[package]
 name = "UniCRT"
-version = "0.1.0"
+version = "1.2.997"
 edition = "2018"
 rust-version = "1.31"
 authors = ["Kenji Mouri <Kenji.Mouri@outlook.com>","yzytom <yzytom@gmail.com>"]
@@ -11,7 +11,19 @@ readme = "../ReadMe.md"
 keywords = ["windows", "ucrt", "vcruntime", "ucrtbase", "msvc"]
 categories = ["development-tools::build-utils", "os::windows-apis"]
 build = "build.rs"
-exclude = ["/target"]
+# Explicit include so that cargo's default exclusion of compiled object files
+# (suffixes .o / .obj) does not strip the pre-built toolchain helpers from
+# `toolchain/`. Include overrides every default exclusion rule.
+include = [
+    "src/**/*",
+    "build/**/*",
+    "examples/**/*",
+    "build.rs",
+    "Cargo.toml",
+    "ReadMe.md",
+    "License.md",
+    "toolchain/**/*",
+]
 
 [lib]
 path = "src/lib.rs"

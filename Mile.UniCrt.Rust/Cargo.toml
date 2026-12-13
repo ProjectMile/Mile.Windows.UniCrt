@@ -1,0 +1,43 @@
+﻿[package]
+name = "UniCRT"
+version = "1.2.997"
+edition = "2018"
+rust-version = "1.31"
+authors = ["Kenji Mouri <Kenji.Mouri@outlook.com>","yzytom <yzytom@gmail.com>"]
+description = "Make Windows MSVC Rust binaries depend directly on ucrtbase.dll by running the Mile.Windows.UniCrt MSBuild targets from build.rs."
+license = "MIT"
+repository = "https://github.com/ProjectMile/Mile.Windows.UniCrt"
+readme = "../ReadMe.md"
+keywords = ["windows", "ucrt", "vcruntime", "ucrtbase", "msvc"]
+categories = ["development-tools::build-utils", "os::windows-apis"]
+build = "build.rs"
+# Explicit include so that cargo's default exclusion of compiled object files
+# (suffixes .o / .obj) does not strip the pre-built toolchain helpers from
+# `toolchain/`. Include overrides every default exclusion rule.
+include = [
+    "src/**/*",
+    "build/**/*",
+    "examples/**/*",
+    "build.rs",
+    "Cargo.toml",
+    "ReadMe.md",
+    "License.md",
+    "toolchain/**/*",
+]
+
+[lib]
+path = "src/lib.rs"
+
+# Mirrors of the Mile.UniCrt.targets options; the defaults match that file.
+[features]
+default = ["MileUniCrtEnableSimplifiedBase", "MileUniCrtEnableVcRuntimeWrapper"]
+# Redirect ucrt.dll to ucrtbase.dll instead of importing the api-ms-win-crt-* umbrella libraries.
+MileUniCrtEnableSimplifiedBase = []
+# Link the static Universal CRT instead. Implies turning the simplified base off.
+MileUniCrtEnableStaticBase = []
+# Redirect vcruntime140(d).dll / vcruntime140_1(d).dll to ucrtbase(d).dll.
+MileUniCrtEnableVcRuntimeWrapper = []
+# Make debug configuration binaries depend on ucrtbase.dll instead of ucrtbased.dll.
+MileUniCrtDisableRuntimeDebuggingFeature = []
+# Generate and link nothing at all.
+MileUniCrtDisableAllFeatures = []

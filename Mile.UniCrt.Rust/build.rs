@@ -32,7 +32,7 @@ fn main() {
         return;
     };
 
-    if enabled("disable-all-features") {
+    if enabled("MileUniCrtDisableAllFeatures") {
         // Mirrors `Mile.UniCrtDisableAllFeatures`: generate and link nothing, so
         // the crate behaves exactly as if it were not a dependency at all.
         return;
@@ -94,7 +94,7 @@ fn main() {
 
 /// Whether a Cargo feature is enabled.
 fn enabled(name: &str) -> bool {
-    let key = format!("CARGO_FEATURE_{}", name.to_uppercase().replace('-', "_"));
+    let key = format!("CARGO_FEATURE_{}", name.to_uppercase());
     std::env::var_os(key).is_some()
 }
 
@@ -109,14 +109,14 @@ struct Options {
 
 impl Options {
     fn from_features() -> Self {
-        let static_base = enabled("static-base");
+        let static_base = enabled("MileUniCrtEnableStaticBase");
         Self {
             // The targets document that the static base does not work together
             // with the simplified base.
-            simplified_base: enabled("simplified-base") && !static_base,
+            simplified_base: enabled("MileUniCrtEnableSimplifiedBase") && !static_base,
             static_base,
-            vc_runtime_wrapper: enabled("vc-runtime-wrapper"),
-            disable_runtime_debugging_feature: enabled("disable-runtime-debugging-feature"),
+            vc_runtime_wrapper: enabled("MileUniCrtEnableVcRuntimeWrapper"),
+            disable_runtime_debugging_feature: enabled("MileUniCrtDisableRuntimeDebuggingFeature"),
         }
     }
 }

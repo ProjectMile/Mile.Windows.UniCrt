@@ -27,15 +27,15 @@
 //! ## Feature flags
 //!
 //! The options of `Mile.UniCrt.targets` are exposed as features, with the same
-//! defaults as that file:
+//! names and defaults as that file:
 //!
 //! | feature | MSBuild property | default |
 //! | --- | --- | --- |
-//! | `simplified-base` | `MileUniCrtEnableSimplifiedBase=true` | on |
-//! | `static-base` | `MileUniCrtEnableStaticBase=true` (turns the simplified base off) | off |
-//! | `vc-runtime-wrapper` | `MileUniCrtEnableVcRuntimeWrapper=true` | on |
-//! | `disable-runtime-debugging-feature` | `MileUniCrtDisableRuntimeDebuggingFeature=true` | off |
-//! | `disable-all-features` | `MileUniCrtDisableAllFeatures=true` (nothing is generated or linked) | off |
+//! | `MileUniCrtEnableSimplifiedBase` | `MileUniCrtEnableSimplifiedBase=true` | on |
+//! | `MileUniCrtEnableStaticBase` | `MileUniCrtEnableStaticBase=true` (turns the simplified base off) | off |
+//! | `MileUniCrtEnableVcRuntimeWrapper` | `MileUniCrtEnableVcRuntimeWrapper=true` | on |
+//! | `MileUniCrtDisableRuntimeDebuggingFeature` | `MileUniCrtDisableRuntimeDebuggingFeature=true` | off |
+//! | `MileUniCrtDisableAllFeatures` | `MileUniCrtDisableAllFeatures=true` (nothing is generated or linked) | off |
 //!
 //! Turning a default feature off requires `default-features = false`, because
 //! Cargo cannot subtract features from a dependency that keeps its defaults.
@@ -50,7 +50,7 @@
 //! Imports `ucrtbase.dll` directly instead of `vcruntime140.dll` plus the
 //! `api-ms-win-crt-*.dll` umbrella libraries.
 //!
-//! ### `static-base`: link the static Universal CRT
+//! ### `MileUniCrtEnableStaticBase`: link the static Universal CRT
 //!
 //! Replaces the Universal CRT import libraries with the static ones and turns
 //! the simplified base off automatically, because the targets document that the
@@ -61,10 +61,10 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mile-windows-unicrt = { version = "0.1", features = ["static-base"] }
+//! mile-windows-unicrt = { version = "0.1", features = ["MileUniCrtEnableStaticBase"] }
 //! ```
 //!
-//! ### `vc-runtime-wrapper`: keep or drop the VCRuntime redirect
+//! ### `MileUniCrtEnableVcRuntimeWrapper`: keep or drop the VCRuntime redirect
 //!
 //! The wrapper is on by default. Turn it off (together with
 //! `default-features = false`) when the binary must still run on Windows 10
@@ -73,10 +73,10 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mile-windows-unicrt = { version = "0.1", default-features = false, features = ["simplified-base"] }
+//! mile-windows-unicrt = { version = "0.1", default-features = false, features = ["MileUniCrtEnableSimplifiedBase"] }
 //! ```
 //!
-//! ### `disable-runtime-debugging-feature`: debug binaries against `ucrtbase.dll`
+//! ### `MileUniCrtDisableRuntimeDebuggingFeature`: debug binaries against `ucrtbase.dll`
 //!
 //! Makes the debug configuration depend on `ucrtbase.dll` instead of
 //! `ucrtbased.dll`. Rust links the release CRT, so this mostly affects the
@@ -84,10 +84,10 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mile-windows-unicrt = { version = "0.1", features = ["disable-runtime-debugging-feature"] }
+//! mile-windows-unicrt = { version = "0.1", features = ["MileUniCrtDisableRuntimeDebuggingFeature"] }
 //! ```
 //!
-//! ### `disable-all-features`: opt out again
+//! ### `MileUniCrtDisableAllFeatures`: opt out again
 //!
 //! Generates nothing and registers no link-search path, i.e. the crate behaves
 //! exactly as if it were not a dependency. Useful to switch the integration off
@@ -95,18 +95,18 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mile-windows-unicrt = { version = "0.1", features = ["disable-all-features"] }
+//! mile-windows-unicrt = { version = "0.1", features = ["MileUniCrtDisableAllFeatures"] }
 //! ```
 //!
 //! ### Selecting features from the command line
 //!
 //! Features of a dependency are normally selected in `Cargo.toml`
-//! (`cargo add mile-windows-unicrt --features static-base`). They can also be
+//! (`cargo add mile-windows-unicrt --features MileUniCrtEnableStaticBase`). They can also be
 //! enabled for a single build with `--features` when the crate itself is the
 //! package being built, for example its example:
 //!
 //! ```text
-//! cargo run --example hello --features static-base --target x86_64-pc-windows-msvc
+//! cargo run --example hello --features MileUniCrtEnableStaticBase --target x86_64-pc-windows-msvc
 //! ```
 //!
 //! ## How it works

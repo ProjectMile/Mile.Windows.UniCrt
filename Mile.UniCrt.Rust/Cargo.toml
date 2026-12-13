@@ -3,7 +3,7 @@ name = "mile-windows-unicrt"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
-authors = ["Kenji Mouri <Kenji.Mouri@outlook.com>"]
+authors = ["Kenji Mouri <Kenji.Mouri@outlook.com>","yzytom <yzytom@gmail.com>"]
 description = "Make Windows MSVC Rust binaries depend directly on ucrtbase.dll by running the Mile.Windows.UniCrt MSBuild targets from build.rs."
 license = "MIT"
 repository = "https://github.com/ProjectMile/Mile.Windows.UniCrt"
@@ -18,14 +18,14 @@ path = "src/lib.rs"
 
 # Mirrors of the Mile.UniCrt.targets options; the defaults match that file.
 [features]
-default = ["simplified-base", "vc-runtime-wrapper"]
+default = ["MileUniCrtEnableSimplifiedBase", "MileUniCrtEnableVcRuntimeWrapper"]
 # Redirect ucrt.dll to ucrtbase.dll instead of importing the api-ms-win-crt-* umbrella libraries.
-simplified-base = []
+MileUniCrtEnableSimplifiedBase = []
 # Link the static Universal CRT instead. Implies turning the simplified base off.
-static-base = []
+MileUniCrtEnableStaticBase = []
 # Redirect vcruntime140(d).dll / vcruntime140_1(d).dll to ucrtbase(d).dll.
-vc-runtime-wrapper = []
+MileUniCrtEnableVcRuntimeWrapper = []
 # Make debug configuration binaries depend on ucrtbase.dll instead of ucrtbased.dll.
-disable-runtime-debugging-feature = []
+MileUniCrtDisableRuntimeDebuggingFeature = []
 # Generate and link nothing at all.
-disable-all-features = []
+MileUniCrtDisableAllFeatures = []

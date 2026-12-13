@@ -43,11 +43,12 @@ impl Arch {
 
 /// Resolve the target architecture from Cargo's environment.
 pub fn target_arch() -> Option<Arch> {
-    match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
-        Ok("x86") => Some(Arch::X86),
-        Ok("x86_64") => Some(Arch::X64),
-        Ok("aarch64") => Some(Arch::Arm64),
-        Ok("arm64ec") => Some(Arch::Arm64Ec),
+    let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
+    match arch.as_str() {
+        "x86" => Some(Arch::X86),
+        "x86_64" => Some(Arch::X64),
+        "aarch64" => Some(Arch::Arm64),
+        "arm64ec" => Some(Arch::Arm64Ec),
         _ => None,
     }
 }
@@ -135,15 +136,16 @@ fn nuget_package_dir() -> Option<PathBuf> {
 /// Version directories of the package, newest first.
 fn nuget_versions(package_dir: &Path) -> Vec<PathBuf> {
     let mut versions: Vec<(Vec<u64>, PathBuf)> = Vec::new();
-    let Ok(entries) = std::fs::read_dir(package_dir) else {
-        return Vec::new();
+    let entries = match std::fs::read_dir(package_dir) {
+        Ok(entries) => entries,
+        Err(_) => return Vec::new(),
     };
     for entry in entries.flatten() {
         if !entry.path().is_dir() {
             continue;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
-        let key: Vec<u64> = name.split(['.', '-']).filter_map(|p| p.parse().ok()).collect();
+        let key: Vec<u64> = name.split(|c| c == '.' || c == '-').filter_map(|p| p.parse().ok()).collect();
         if key.is_empty() {
             continue;
         }
@@ -217,8 +219,12 @@ fn find_cpp_tasks(install_dir: &Path) -> Option<PathBuf> {
             continue;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
-        let Some(version) = name.strip_prefix('v').and_then(|v| v.parse::<u64>().ok()) else {
+        if !name.starts_with('v') {
             continue;
+        }
+        let version = match name[1..].parse::<u64>() {
+            Ok(version) => version,
+            Err(_) => continue,
         };
         let dll = path.join("Microsoft.Build.CPPTasks.Common.dll");
         if dll.is_file() {
@@ -237,7 +243,7 @@ fn latest_numeric_dir(dir: &Path) -> Option<PathBuf> {
             continue;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
-        let key: Vec<u64> = name.split(['.', '-']).filter_map(|p| p.parse().ok()).collect();
+        let key: Vec<u64> = name.split(|c| c == '.' || c == '-').filter_map(|p| p.parse().ok()).collect();
         if key.is_empty() {
             continue;
         }

@@ -1,4 +1,4 @@
-//! # mile-windows-unicrt
+//! # UniCRT
 //!
 //! Rust integration for [Mile.Windows.UniCrt](https://github.com/ProjectMile/Mile.Windows.UniCrt).
 //!
@@ -13,7 +13,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mile-windows-unicrt = "0.1"
+//! UniCRT = "0.1"
 //! ```
 //!
 //! That is all. The crate has no runtime API; all of the work happens in its
@@ -21,7 +21,7 @@
 //!
 //! Because this crate exposes no runtime items, recent Cargo may emit an
 //! `unused dependency` warning. Silence it for this crate with either
-//! `#[allow(unused_imports)] use mile_windows_unicrt;` at your crate root, or
+//! `#[allow(unused_imports)] use UniCRT;` at your crate root, or
 //! `unused_crate_dependencies = "allow"` under `[lints.rust]` in `Cargo.toml`.
 //!
 //! ## Feature flags
@@ -44,7 +44,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mile-windows-unicrt = "0.1"
+//! UniCRT = "0.1"
 //! ```
 //!
 //! Imports `ucrtbase.dll` directly instead of `vcruntime140.dll` plus the
@@ -61,7 +61,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mile-windows-unicrt = { version = "0.1", features = ["MileUniCrtEnableStaticBase"] }
+//! UniCRT = { version = "0.1", features = ["MileUniCrtEnableStaticBase"] }
 //! ```
 //!
 //! ### `MileUniCrtEnableVcRuntimeWrapper`: keep or drop the VCRuntime redirect
@@ -73,7 +73,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mile-windows-unicrt = { version = "0.1", default-features = false, features = ["MileUniCrtEnableSimplifiedBase"] }
+//! UniCRT = { version = "0.1", default-features = false, features = ["MileUniCrtEnableSimplifiedBase"] }
 //! ```
 //!
 //! ### `MileUniCrtDisableRuntimeDebuggingFeature`: debug binaries against `ucrtbase.dll`
@@ -84,7 +84,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mile-windows-unicrt = { version = "0.1", features = ["MileUniCrtDisableRuntimeDebuggingFeature"] }
+//! UniCRT = { version = "0.1", features = ["MileUniCrtDisableRuntimeDebuggingFeature"] }
 //! ```
 //!
 //! ### `MileUniCrtDisableAllFeatures`: opt out again
@@ -95,13 +95,13 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mile-windows-unicrt = { version = "0.1", features = ["MileUniCrtDisableAllFeatures"] }
+//! UniCRT = { version = "0.1", features = ["MileUniCrtDisableAllFeatures"] }
 //! ```
 //!
 //! ### Selecting features from the command line
 //!
 //! Features of a dependency are normally selected in `Cargo.toml`
-//! (`cargo add mile-windows-unicrt --features MileUniCrtEnableStaticBase`). They can also be
+//! (`cargo add UniCRT --features MileUniCrtEnableStaticBase`). They can also be
 //! enabled for a single build with `--features` when the crate itself is the
 //! package being built, for example its example:
 //!

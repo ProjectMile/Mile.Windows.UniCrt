@@ -1,8 +1,8 @@
 [package]
-name = "mile-windows-unicrt"
+name = "UniCRT"
 version = "0.1.0"
-edition = "2021"
-rust-version = "1.75"
+edition = "2018"
+rust-version = "1.31"
 authors = ["Kenji Mouri <Kenji.Mouri@outlook.com>","yzytom <yzytom@gmail.com>"]
 description = "Make Windows MSVC Rust binaries depend directly on ucrtbase.dll by running the Mile.Windows.UniCrt MSBuild targets from build.rs."
 license = "MIT"

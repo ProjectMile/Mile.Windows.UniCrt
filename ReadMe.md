@@ -62,14 +62,14 @@ following option.
 
 ## Rust usage (crates.io)
 
-A Rust integration is provided as the `mile-windows-unicrt` crate. Adding it as
+A Rust integration is provided as the `UniCRT` crate. Adding it as
 a dependency of a `*-pc-windows-msvc` crate makes the resulting binary depend
 directly on `ucrtbase.dll` instead of the `api-ms-win-crt-*.dll` umbrella
 libraries and `vcruntime140.dll`.
 
 ```toml
 [dependencies]
-mile-windows-unicrt = "0.1"
+UniCRT = "0.1"
 ```
 
 The crate has no runtime API. It does not reimplement the rules either: its
@@ -95,7 +95,7 @@ Default behaviour, i.e. `ucrtbase.dll` instead of `vcruntime140.dll` plus the
 
 ```toml
 [dependencies]
-mile-windows-unicrt = "0.1"
+UniCRT = "0.1"
 ```
 
 Link the static Universal CRT instead (this replaces the simplified base
@@ -103,7 +103,7 @@ automatically):
 
 ```toml
 [dependencies]
-mile-windows-unicrt = { version = "0.1", features = ["MileUniCrtEnableStaticBase"] }
+UniCRT = { version = "0.1", features = ["MileUniCrtEnableStaticBase"] }
 ```
 
 The VCRuntime wrapper stays enabled by default and the wrapper itself imports
@@ -113,7 +113,7 @@ VCRuntime as well, i.e. build with `+crt-static`:
 
 ```toml
 [dependencies]
-mile-windows-unicrt = { version = "0.1", default-features = false, features = ["MileUniCrtEnableStaticBase"] }
+UniCRT = { version = "0.1", default-features = false, features = ["MileUniCrtEnableStaticBase"] }
 ```
 
 ```
@@ -127,7 +127,7 @@ points. Turning a default feature off requires `default-features = false`:
 
 ```toml
 [dependencies]
-mile-windows-unicrt = { version = "0.1", default-features = false, features = ["MileUniCrtEnableSimplifiedBase"] }
+UniCRT = { version = "0.1", default-features = false, features = ["MileUniCrtEnableSimplifiedBase"] }
 ```
 
 Make debug configuration binaries depend on `ucrtbase.dll` instead of
@@ -135,7 +135,7 @@ Make debug configuration binaries depend on `ucrtbase.dll` instead of
 
 ```toml
 [dependencies]
-mile-windows-unicrt = { version = "0.1", features = ["MileUniCrtDisableRuntimeDebuggingFeature"] }
+UniCRT = { version = "0.1", features = ["MileUniCrtDisableRuntimeDebuggingFeature"] }
 ```
 
 Opt out again: nothing is generated and no link-search path is registered, so
@@ -143,11 +143,11 @@ the crate behaves exactly as if it were not a dependency:
 
 ```toml
 [dependencies]
-mile-windows-unicrt = { version = "0.1", features = ["MileUniCrtDisableAllFeatures"] }
+UniCRT = { version = "0.1", features = ["MileUniCrtDisableAllFeatures"] }
 ```
 
 Features of a dependency are selected in `Cargo.toml`, or with
-`cargo add mile-windows-unicrt --features MileUniCrtEnableStaticBase`. The crate also ships a
+`cargo add UniCRT --features MileUniCrtEnableStaticBase`. The crate also ships a
 hello world example, which can be built with any feature set:
 
 ```
